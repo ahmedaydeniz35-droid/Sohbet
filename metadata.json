@@ -1,0 +1,6 @@
+{
+  "name": "Altılı",
+  "description": "6 kişiye kadar özel, gerçek zamanlı grup yazışma, anket ve kanal uygulaması.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
