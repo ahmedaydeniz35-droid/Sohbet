@@ -7,6 +7,7 @@ import {
   Room,
   ServerEvent,
 } from '../shared/types';
+import { buildWsUrl } from '../utils/serverConfig';
 
 export type ConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 
@@ -73,8 +74,7 @@ export function useChatSocket(
       if (cancelled || !session) return;
       setConnectionState(attempt === 0 ? 'connecting' : 'reconnecting');
 
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+      const ws = new WebSocket(buildWsUrl('/ws'));
       wsRef.current = ws;
 
       ws.onopen = () => {

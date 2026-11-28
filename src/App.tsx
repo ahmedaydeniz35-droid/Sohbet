@@ -4,6 +4,7 @@ import { OnboardingView } from './components/OnboardingView';
 import { useChatSocket } from './hooks/useChatSocket';
 import { normalizeRoomCode } from './shared/chatLogic';
 import { ClientSession } from './shared/types';
+import { buildApiUrl } from './utils/serverConfig';
 
 const TAB_SESSION_KEY = 'altili_tab_session_v1';
 const SAVED_SESSION_KEY = 'altili_last_session_v1';
@@ -82,7 +83,7 @@ export default function App() {
     setAutostartPending(true);
     const targetCode = queryRoom || 'HALKA6';
     const guestName = `Konuk ${Math.floor(10 + Math.random() * 89)}`;
-    fetch(`/api/rooms/${targetCode}/join`, {
+    fetch(buildApiUrl(`/api/rooms/${targetCode}/join`), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ displayName: guestName }),
@@ -137,7 +138,7 @@ export default function App() {
       // ignore
     }
     try {
-      await fetch(`/api/rooms/${current.roomCode}/leave`, {
+      await fetch(buildApiUrl(`/api/rooms/${current.roomCode}/leave`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ memberId: current.memberId }),
