@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {
   castPollVote,
   filterMessages,
+  formatDurationSec,
   getDmChannelId,
   getVisibleChannelsForMember,
   joinOrReconnectMember,
+  normalizeAudioDataUrl,
   normalizeRoomCode,
   sanitizeChannelSlug,
   toggleReaction,
@@ -173,3 +175,19 @@ test('validation, slugification, and message search work with Turkish characters
   assert.equal(found.length, 1);
   assert.equal(found[0].id, '1');
 });
+
+test('normalizeAudioDataUrl strips codec params and formatDurationSec formats mm:ss', () => {
+  assert.equal(
+    normalizeAudioDataUrl('data:audio/webm;codecs=opus;base64,GkXfo59ChoEBQveBAULygQ=='),
+    'data:audio/webm;base64,GkXfo59ChoEBQveBAULygQ==',
+  );
+  assert.equal(
+    normalizeAudioDataUrl('data:audio/mp4;base64,AAAA'),
+    'data:audio/mp4;base64,AAAA',
+  );
+  assert.equal(normalizeAudioDataUrl('not-a-data-url'), '');
+  assert.equal(formatDurationSec(0), '0:00');
+  assert.equal(formatDurationSec(9), '0:09');
+  assert.equal(formatDurationSec(75), '1:15');
+});
+

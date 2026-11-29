@@ -222,8 +222,26 @@ export function filterMessages(
     const textMatch = m.content.toLocaleLowerCase('tr-TR').includes(q);
     const senderMatch = m.senderName.toLocaleLowerCase('tr-TR').includes(q);
     const pollMatch = m.poll?.question.toLocaleLowerCase('tr-TR').includes(q) ?? false;
-    return textMatch || senderMatch || pollMatch;
+    const audioMatch = Boolean(m.audio) && 'sesli mesaj'.includes(q);
+    return textMatch || senderMatch || pollMatch || audioMatch;
   });
+}
+
+export function normalizeAudioDataUrl(rawDataUrl: string): string {
+  const match = /^data:(audio\/[a-zA-Z0-9.+-]+)(?:;[^,]*)?;base64,([A-Za-z0-9+/=]+)$/.exec(
+    rawDataUrl.trim(),
+  );
+  if (!match) return '';
+  const mime = match[1].toLowerCase();
+  const base64 = match[2];
+  return `data:${mime};base64,${base64}`;
+}
+
+export function formatDurationSec(totalSeconds: number): string {
+  const clamped = Math.max(0, Math.floor(Number.isFinite(totalSeconds) ? totalSeconds : 0));
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
 export function sanitizeChannelSlug(raw: string): string {

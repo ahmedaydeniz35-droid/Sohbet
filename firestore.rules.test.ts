@@ -41,4 +41,8 @@ test('Dirty Dozen security invariants are enforced in firestore.rules', () => {
   // 12. Temporal integrity via request.time
   assert.match(rulesSource, /incoming\(\)\.createdAt == request\.time/);
   assert.match(rulesSource, /incoming\(\)\.updatedAt == request\.time/);
+
+  // 13. Voice message size & data URL bounds
+  assert.match(rulesSource, /data\.audioData\.size\(\) <= 500000/);
+  assert.match(rulesSource, /data\.audioDuration >= 0 && data\.audioDuration <= 120/);
 });

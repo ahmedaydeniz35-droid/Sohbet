@@ -48,6 +48,11 @@ export interface PollData {
   options: PollOption[];
 }
 
+export interface AudioData {
+  dataUrl: string;
+  durationSec: number;
+}
+
 export interface Message {
   id: string;
   channelId: string;
@@ -62,6 +67,7 @@ export interface Message {
   replyToId?: string;
   reactions: Record<string, string[]>;
   poll?: PollData;
+  audio?: AudioData;
 }
 
 export interface Room {
@@ -106,6 +112,7 @@ export type ClientEvent =
       content: string;
       replyToId?: string;
       poll?: { question: string; options: string[] };
+      audio?: AudioData;
     }
   | { type: 'message:edit'; messageId: string; content: string }
   | { type: 'message:delete'; messageId: string }

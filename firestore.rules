@@ -147,12 +147,14 @@ service cloud.firestore {
           'id', 'channelId', 'senderId', 'senderName', 'senderColor',
           'content', 'replyToId', 'edited', 'deleted', 'pinned',
           'reactions', 'hasPoll', 'pollQuestion', 'pollOptions',
+          'hasAudio', 'audioData', 'audioDuration',
           'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
           'id', 'channelId', 'senderId', 'senderName', 'senderColor',
           'content', 'replyToId', 'edited', 'deleted', 'pinned',
           'reactions', 'hasPoll', 'pollQuestion', 'pollOptions',
+          'hasAudio', 'audioData', 'audioDuration',
           'createdAt', 'updatedAt'
         ])
         && data.id == messageId
@@ -171,6 +173,18 @@ service cloud.firestore {
         && data.pollQuestion is string && data.pollQuestion.size() <= 140
         && (!data.hasPoll || data.pollQuestion.size() >= 2)
         && isValidPollOptions(data.pollOptions, data.hasPoll)
+        && data.hasAudio is bool
+        && data.audioData is string && data.audioData.size() <= 500000
+        && data.audioDuration is int && data.audioDuration >= 0 && data.audioDuration <= 120
+        && (
+          (!data.hasAudio && data.audioData == '' && data.audioDuration == 0)
+          || (
+            data.hasAudio
+            && data.audioDuration >= 1
+            && data.audioData.size() >= 20
+            && data.audioData.matches('^data:audio\\/(webm|ogg|mp4|mpeg|aac|wav|x-m4a);base64,[A-Za-z0-9+/=]+$')
+          )
+        )
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -279,7 +293,7 @@ service cloud.firestore {
           && incoming().pinned == false
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time
-          && (incoming().content.size() > 0 || incoming().hasPoll == true)
+          && (incoming().content.size() > 0 || incoming().hasPoll == true || incoming().hasAudio == true)
           && roomExistsAfter(roomCode)
           && channelExistsAfter(roomCode, incoming().channelId)
           && memberExistsAfter(roomCode, incoming().senderId);
@@ -299,32 +313,45 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && roomExists(roomCode)
           && (
-            // Action 1: Edit non-deleted message content
+            // Action 1: Edit non-deleted text message content
             (
               existing().deleted == false
+              && existing().hasAudio == false
               && incoming().deleted == false
               && incoming().edited == true
+              && incoming().hasAudio == existing().hasAudio
+              && incoming().audioData == existing().audioData
+              && incoming().audioDuration == existing().audioDuration
               && incoming().content.size() >= 1
               && incoming().diff(existing()).affectedKeys().hasOnly(['content', 'edited', 'updatedAt'])
             )
-            // Action 2: Soft-delete message
+            // Action 2: Soft-delete message (also wipes audio payload)
             || (
               existing().deleted == false
               && incoming().deleted == true
               && incoming().pinned == false
               && incoming().content == ''
-              && incoming().diff(existing()).affectedKeys().hasOnly(['deleted', 'content', 'pinned', 'updatedAt'])
+              && incoming().hasAudio == false
+              && incoming().audioData == ''
+              && incoming().audioDuration == 0
+              && incoming().diff(existing()).affectedKeys().hasOnly(['deleted', 'content', 'pinned', 'hasAudio', 'audioData', 'audioDuration', 'updatedAt'])
             )
             // Action 3: Toggle pin on non-deleted message
             || (
               existing().deleted == false
               && incoming().deleted == false
+              && incoming().hasAudio == existing().hasAudio
+              && incoming().audioData == existing().audioData
+              && incoming().audioDuration == existing().audioDuration
               && incoming().diff(existing()).affectedKeys().hasOnly(['pinned', 'updatedAt'])
             )
             // Action 4: Toggle reaction emoji on non-deleted message
             || (
               existing().deleted == false
               && incoming().deleted == false
+              && incoming().hasAudio == existing().hasAudio
+              && incoming().audioData == existing().audioData
+              && incoming().audioDuration == existing().audioDuration
               && incoming().diff(existing()).affectedKeys().hasOnly(['reactions', 'updatedAt'])
             )
             // Action 5: Vote on poll
@@ -332,6 +359,9 @@ service cloud.firestore {
               existing().deleted == false
               && existing().hasPoll == true
               && incoming().deleted == false
+              && incoming().hasAudio == existing().hasAudio
+              && incoming().audioData == existing().audioData
+              && incoming().audioDuration == existing().audioDuration
               && incoming().pollOptions.size() == existing().pollOptions.size()
               && incoming().diff(existing()).affectedKeys().hasOnly(['pollOptions', 'updatedAt'])
             )

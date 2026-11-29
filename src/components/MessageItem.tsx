@@ -1,14 +1,18 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Check,
+  Download,
+  Mic,
+  Pause,
   Pencil,
   Pin,
+  Play,
   Reply,
   Smile,
   Trash2,
   X,
 } from 'lucide-react';
-import { getInitials } from '../shared/chatLogic';
+import { formatDurationSec, getInitials } from '../shared/chatLogic';
 import { MAX_ROOM_MEMBERS, Message, REACTION_EMOJIS } from '../shared/types';
 import { AVATAR_STYLE, formatTime } from '../utils/avatar';
 
@@ -38,6 +42,10 @@ export const MessageItem: React.FC<MessageItemProps> = ({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.content);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [audioCurrentSec, setAudioCurrentSec] = useState(0);
+  const [audioTotalSec, setAudioTotalSec] = useState(message.audio?.durationSec ?? 0);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const isOwn = message.senderId === currentMemberId;
   const avatar = AVATAR_STYLE[message.senderColor] ?? AVATAR_STYLE.indigo;
@@ -45,6 +53,30 @@ export const MessageItem: React.FC<MessageItemProps> = ({
   const totalPollVotes = message.poll
     ? message.poll.options.reduce((sum, opt) => sum + opt.voterIds.length, 0)
     : 0;
+
+  function getAudioExtension(dataUrl: string): string {
+    const match = /^data:audio\/([a-z0-9.+-]+);base64,/i.exec(dataUrl);
+    const subtype = match?.[1]?.toLowerCase() ?? 'webm';
+    if (subtype === 'mpeg') return 'mp3';
+    if (subtype === 'x-m4a') return 'm4a';
+    return subtype;
+  }
+
+  async function togglePlayAudio() {
+    const el = audioRef.current;
+    if (!el) return;
+    if (isPlaying) {
+      el.pause();
+      setIsPlaying(false);
+      return;
+    }
+    try {
+      await el.play();
+      setIsPlaying(true);
+    } catch {
+      setIsPlaying(false);
+    }
+  }
 
   function handleSaveEdit(e: React.FormEvent) {
     e.preventDefault();
@@ -127,7 +159,7 @@ export const MessageItem: React.FC<MessageItemProps> = ({
                 >
                   <Pin className="w-3.5 h-3.5" />
                 </button>
-                {isOwn && !message.poll && (
+                {isOwn && !message.poll && !message.audio && (
                   <button
                     type="button"
                     onClick={() => {
@@ -160,7 +192,12 @@ export const MessageItem: React.FC<MessageItemProps> = ({
               <Reply className="w-3 h-3 shrink-0 text-slate-400" />
               <span className="font-semibold shrink-0">{replyTarget.senderName}:</span>
               <span className="truncate">
-                {replyTarget.deleted ? 'Bu mesaj silindi.' : replyTarget.content}
+                {replyTarget.deleted
+                  ? 'Bu mesaj silindi.'
+                  : replyTarget.content ||
+                    (replyTarget.audio
+                      ? `Sesli mesaj (${formatDurationSec(replyTarget.audio.durationSec)})`
+                      : '')}
               </span>
             </div>
           )}
@@ -193,15 +230,121 @@ export const MessageItem: React.FC<MessageItemProps> = ({
               </button>
             </form>
           ) : (
-            <p
-              className={`mt-1 text-[15px] leading-relaxed whitespace-pre-wrap break-words ${
-                message.deleted
-                  ? 'italic text-slate-400 dark:text-slate-500 text-sm'
-                  : 'text-slate-800 dark:text-slate-200'
-              }`}
+            (message.deleted || message.content) && (
+              <p
+                className={`mt-1 text-[15px] leading-relaxed whitespace-pre-wrap break-words ${
+                  message.deleted
+                    ? 'italic text-slate-400 dark:text-slate-500 text-sm'
+                    : 'text-slate-800 dark:text-slate-200'
+                }`}
+              >
+                {message.content}
+              </p>
+            )
+          )}
+
+          {/* Voice Message Player */}
+          {message.audio && !message.deleted && (
+            <div
+              data-testid={`voice-player-${message.id}`}
+              className="mt-2 max-w-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/60 px-3 py-2.5 flex items-center gap-3"
             >
-              {message.content}
-            </p>
+              <audio
+                ref={audioRef}
+                src={message.audio.dataUrl}
+                preload="metadata"
+                onLoadedMetadata={(e) => {
+                  const dur = e.currentTarget.duration;
+                  if (Number.isFinite(dur) && dur > 0) {
+                    setAudioTotalSec(Math.round(dur));
+                  }
+                }}
+                onTimeUpdate={(e) => {
+                  setAudioCurrentSec(e.currentTarget.currentTime);
+                }}
+                onEnded={() => {
+                  setIsPlaying(false);
+                  setAudioCurrentSec(0);
+                }}
+                onPause={() => setIsPlaying(false)}
+              />
+
+              <button
+                type="button"
+                onClick={() => void togglePlayAudio()}
+                aria-label={isPlaying ? 'Sesli mesajı duraklat' : 'Sesli mesajı oynat'}
+                className="w-9 h-9 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+              >
+                {isPlaying ? (
+                  <Pause className="w-4 h-4" />
+                ) : (
+                  <Play className="w-4 h-4 ml-0.5" />
+                )}
+              </button>
+
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-700 dark:text-slate-200">
+                    <Mic className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+                    Sesli mesaj
+                  </span>
+                  <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                    {isPlaying || audioCurrentSec > 0
+                      ? `${formatDurationSec(audioCurrentSec)} / ${formatDurationSec(audioTotalSec || message.audio.durationSec)}`
+                      : formatDurationSec(audioTotalSec || message.audio.durationSec)}
+                  </span>
+                </div>
+
+                <div
+                  role="progressbar"
+                  aria-label="Ses oynatma ilerlemesi"
+                  aria-valuemin={0}
+                  aria-valuemax={Math.max(1, audioTotalSec || message.audio.durationSec)}
+                  aria-valuenow={Math.round(audioCurrentSec)}
+                  onClick={(e) => {
+                    const el = audioRef.current;
+                    const dur =
+                      el && Number.isFinite(el.duration) && el.duration > 0
+                        ? el.duration
+                        : audioTotalSec || message.audio?.durationSec || 0;
+                    if (!el || dur <= 0) return;
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                    el.currentTime = ratio * dur;
+                    setAudioCurrentSec(el.currentTime);
+                  }}
+                  className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden cursor-pointer"
+                >
+                  <div
+                    className="h-full rounded-full bg-indigo-600 dark:bg-indigo-400 transition-[width] duration-150"
+                    style={{
+                      width: `${
+                        (audioTotalSec || message.audio.durationSec) > 0
+                          ? Math.min(
+                              100,
+                              Math.round(
+                                (audioCurrentSec /
+                                  Math.max(1, audioTotalSec || message.audio.durationSec)) *
+                                  100,
+                              ),
+                            )
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <a
+                href={message.audio.dataUrl}
+                download={`altili-ses-${message.id}.${getAudioExtension(message.audio.dataUrl)}`}
+                aria-label="Ses dosyasını indir"
+                title="Ses dosyasını indir"
+                className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
+              >
+                <Download className="w-3.5 h-3.5" />
+              </a>
+            </div>
           )}
 
           {/* Interactive Poll Card */}

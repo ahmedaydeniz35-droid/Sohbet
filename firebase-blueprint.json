@@ -227,6 +227,21 @@
           "type": "array",
           "description": "Up to 6 poll option objects with id, label, and voterIds."
         },
+        "hasAudio": {
+          "type": "boolean",
+          "description": "Whether this message contains a recorded voice clip."
+        },
+        "audioData": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500000,
+          "pattern": "^(|data:audio\\/(webm|ogg|mp4|mpeg|aac|wav|x-m4a);base64,[A-Za-z0-9+/=]+)$",
+          "description": "Base64 data URL of recorded audio clip or empty string."
+        },
+        "audioDuration": {
+          "type": "integer",
+          "description": "Voice clip duration in seconds (0..120)."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -253,6 +268,9 @@
         "hasPoll",
         "pollQuestion",
         "pollOptions",
+        "hasAudio",
+        "audioData",
+        "audioDuration",
         "createdAt",
         "updatedAt"
       ]

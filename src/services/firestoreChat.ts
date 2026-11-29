@@ -16,6 +16,7 @@ import {
   castPollVote,
   generateRoomCode,
   getDmChannelId,
+  normalizeAudioDataUrl,
   normalizeRoomCode,
   pickMemberColor,
   sanitizeChannelSlug,
@@ -24,6 +25,7 @@ import {
   validateRoomName,
 } from '../shared/chatLogic';
 import {
+  AudioData,
   AvatarColor,
   Channel,
   MAX_ROOM_MEMBERS,
@@ -99,6 +101,8 @@ export function mapMessageDoc(data: Record<string, unknown>): Message {
   const pollOptions = Array.isArray(data.pollOptions)
     ? (data.pollOptions as PollOption[])
     : [];
+  const hasAudio = Boolean(data.hasAudio);
+  const audioData = typeof data.audioData === 'string' ? data.audioData : '';
   const edited = Boolean(data.edited);
 
   return {
@@ -124,6 +128,13 @@ export function mapMessageDoc(data: Record<string, unknown>): Message {
           options: pollOptions,
         }
       : undefined,
+    audio:
+      hasAudio && audioData
+        ? {
+            dataUrl: audioData,
+            durationSec: Math.max(1, Math.min(120, Math.round(Number(data.audioDuration ?? 1)))),
+          }
+        : undefined,
   };
 }
 
@@ -277,6 +288,9 @@ export async function createRoom(params: {
       hasPoll: false,
       pollQuestion: '',
       pollOptions: [],
+      hasAudio: false,
+      audioData: '',
+      audioDuration: 0,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -509,6 +523,7 @@ export async function sendFirestoreMessage(params: {
   content: string;
   replyToId?: string;
   poll?: { question: string; options: string[] };
+  audio?: AudioData;
 }): Promise<void> {
   const cleanCode = normalizeRoomCode(params.roomCode);
   const path = `rooms/${cleanCode}/messages/${params.id}`;
@@ -530,7 +545,19 @@ export async function sendFirestoreMessage(params: {
         }))
     : [];
 
-  if (!cleanContent && !hasPoll) return;
+  const normalizedAudioUrl = params.audio ? normalizeAudioDataUrl(params.audio.dataUrl) : '';
+  if (params.audio && !normalizedAudioUrl) {
+    throw new RoomBusinessError('Ses dosyası biçimi desteklenmiyor.');
+  }
+  if (normalizedAudioUrl.length > 500000) {
+    throw new RoomBusinessError('Ses kaydı boyutu sınırı aşıyor. Lütfen daha kısa bir kayıt gönderin.');
+  }
+  const hasAudio = Boolean(normalizedAudioUrl);
+  const audioDuration = hasAudio
+    ? Math.max(1, Math.min(120, Math.round(params.audio?.durationSec ?? 1)))
+    : 0;
+
+  if (!cleanContent && !hasPoll && !hasAudio) return;
 
   try {
     await setDoc(doc(db, 'rooms', cleanCode, 'messages', params.id), {
@@ -548,6 +575,9 @@ export async function sendFirestoreMessage(params: {
       hasPoll,
       pollQuestion: cleanQuestion,
       pollOptions: cleanOptions,
+      hasAudio,
+      audioData: normalizedAudioUrl,
+      audioDuration,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -588,6 +618,9 @@ export async function deleteFirestoreMessage(
       deleted: true,
       pinned: false,
       content: '',
+      hasAudio: false,
+      audioData: '',
+      audioDuration: 0,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {

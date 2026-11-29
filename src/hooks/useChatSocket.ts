@@ -18,7 +18,7 @@ import {
   voteFirestorePoll,
 } from '../services/firestoreChat';
 import { getVisibleChannelsForMember, normalizeRoomCode, upsertMessage } from '../shared/chatLogic';
-import { Channel, ClientSession, Member, Message, Room } from '../shared/types';
+import { AudioData, Channel, ClientSession, Member, Message, Room } from '../shared/types';
 
 export type ConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 
@@ -33,6 +33,7 @@ interface UseChatSocketResult {
     content: string;
     replyToId?: string;
     poll?: { question: string; options: string[] };
+    audio?: AudioData;
   }) => void;
   editMessage: (messageId: string, content: string) => void;
   deleteMessage: (messageId: string) => void;
@@ -254,6 +255,7 @@ export function useChatSocket(
       content: string;
       replyToId?: string;
       poll?: { question: string; options: string[] };
+      audio?: AudioData;
     }) => {
       if (!session) return;
       const id = `msg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
@@ -278,6 +280,7 @@ export function useChatSocket(
               })),
             }
           : undefined,
+        audio: payload.audio,
       };
 
       setMessages((prev) => upsertMessage(prev, optimisticMsg));
@@ -292,6 +295,7 @@ export function useChatSocket(
         content: payload.content,
         replyToId: payload.replyToId,
         poll: payload.poll,
+        audio: payload.audio,
       }).catch((err: Error) => {
         setSocketError(err.message || 'Mesaj gönderilemedi.');
       });

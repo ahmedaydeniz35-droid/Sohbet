@@ -11588,6 +11588,26 @@ var Copy = createLucideIcon("copy", [["rect", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Download = createLucideIcon("download", [
+	["path", {
+		d: "M12 15V3",
+		key: "m9g1x1"
+	}],
+	["path", {
+		d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",
+		key: "ih7n3h"
+	}],
+	["path", {
+		d: "m7 10 5 5 5-5",
+		key: "brsn70"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Hash = createLucideIcon("hash", [
 	["line", {
 		x1: "4",
@@ -11674,9 +11694,54 @@ var MessageSquare = createLucideIcon("message-square", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Mic = createLucideIcon("mic", [
+	["path", {
+		d: "M12 19v3",
+		key: "npa21l"
+	}],
+	["path", {
+		d: "M19 10v2a7 7 0 0 1-14 0v-2",
+		key: "1vc78b"
+	}],
+	["rect", {
+		x: "9",
+		y: "2",
+		width: "6",
+		height: "13",
+		rx: "3",
+		key: "s6n7sd"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Moon = createLucideIcon("moon", [["path", {
 	d: "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401",
 	key: "kfwtm"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Pause = createLucideIcon("pause", [["rect", {
+	x: "14",
+	y: "3",
+	width: "5",
+	height: "18",
+	rx: "1",
+	key: "kaeet6"
+}], ["rect", {
+	x: "5",
+	y: "3",
+	width: "5",
+	height: "18",
+	rx: "1",
+	key: "1wsw3u"
 }]]);
 /**
 * @license lucide-react v0.546.0 - ISC
@@ -11703,6 +11768,16 @@ var Pin = createLucideIcon("pin", [["path", {
 }], ["path", {
 	d: "M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z",
 	key: "1nkz8b"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Play = createLucideIcon("play", [["path", {
+	d: "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z",
+	key: "10ikf1"
 }]]);
 /**
 * @license lucide-react v0.546.0 - ISC
@@ -12053,8 +12128,18 @@ function filterMessages(messages, channelId, searchQuery) {
 		const textMatch = m.content.toLocaleLowerCase("tr-TR").includes(q);
 		const senderMatch = m.senderName.toLocaleLowerCase("tr-TR").includes(q);
 		const pollMatch = m.poll?.question.toLocaleLowerCase("tr-TR").includes(q) ?? false;
-		return textMatch || senderMatch || pollMatch;
+		const audioMatch = Boolean(m.audio) && "sesli mesaj".includes(q);
+		return textMatch || senderMatch || pollMatch || audioMatch;
 	});
+}
+function normalizeAudioDataUrl(rawDataUrl) {
+	const match = /^data:(audio\/[a-zA-Z0-9.+-]+)(?:;[^,]*)?;base64,([A-Za-z0-9+/=]+)$/.exec(rawDataUrl.trim());
+	if (!match) return "";
+	return `data:${match[1].toLowerCase()};base64,${match[2]}`;
+}
+function formatDurationSec(totalSeconds) {
+	const clamped = Math.max(0, Math.floor(Number.isFinite(totalSeconds) ? totalSeconds : 0));
+	return `${Math.floor(clamped / 60)}:${(clamped % 60).toString().padStart(2, "0")}`;
 }
 function sanitizeChannelSlug(raw) {
 	return raw.trim().toLocaleLowerCase("tr-TR").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ç/g, "c").replace(/[^a-z0-9-\s]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 24);
@@ -12272,9 +12357,34 @@ var MessageItem = ({ message, replyTarget, currentMemberId, onReply, onEdit, onD
 	const [editing, setEditing] = (0, import_react.useState)(false);
 	const [draft, setDraft] = (0, import_react.useState)(message.content);
 	const [showEmojiPicker, setShowEmojiPicker] = (0, import_react.useState)(false);
+	const [isPlaying, setIsPlaying] = (0, import_react.useState)(false);
+	const [audioCurrentSec, setAudioCurrentSec] = (0, import_react.useState)(0);
+	const [audioTotalSec, setAudioTotalSec] = (0, import_react.useState)(message.audio?.durationSec ?? 0);
+	const audioRef = (0, import_react.useRef)(null);
 	const isOwn = message.senderId === currentMemberId;
 	const avatar = AVATAR_STYLE[message.senderColor] ?? AVATAR_STYLE.indigo;
 	const totalPollVotes = message.poll ? message.poll.options.reduce((sum, opt) => sum + opt.voterIds.length, 0) : 0;
+	function getAudioExtension(dataUrl) {
+		const subtype = /^data:audio\/([a-z0-9.+-]+);base64,/i.exec(dataUrl)?.[1]?.toLowerCase() ?? "webm";
+		if (subtype === "mpeg") return "mp3";
+		if (subtype === "x-m4a") return "m4a";
+		return subtype;
+	}
+	async function togglePlayAudio() {
+		const el = audioRef.current;
+		if (!el) return;
+		if (isPlaying) {
+			el.pause();
+			setIsPlaying(false);
+			return;
+		}
+		try {
+			await el.play();
+			setIsPlaying(true);
+		} catch {
+			setIsPlaying(false);
+		}
+	}
 	function handleSaveEdit(e) {
 		e.preventDefault();
 		const trimmed = draft.trim();
@@ -12341,7 +12451,7 @@ var MessageItem = ({ message, replyTarget, currentMemberId, onReply, onEdit, onD
 									className: `p-1.5 rounded-md transition-colors cursor-pointer ${message.pinned ? "text-amber-600 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40" : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800"}`,
 									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pin, { className: "w-3.5 h-3.5" })
 								}),
-								isOwn && !message.poll && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								isOwn && !message.poll && !message.audio && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 									type: "button",
 									onClick: () => {
 										setDraft(message.content);
@@ -12371,7 +12481,7 @@ var MessageItem = ({ message, replyTarget, currentMemberId, onReply, onEdit, onD
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 								className: "truncate",
-								children: replyTarget.deleted ? "Bu mesaj silindi." : replyTarget.content
+								children: replyTarget.deleted ? "Bu mesaj silindi." : replyTarget.content || (replyTarget.audio ? `Sesli mesaj (${formatDurationSec(replyTarget.audio.durationSec)})` : "")
 							})
 						]
 					}),
@@ -12401,9 +12511,79 @@ var MessageItem = ({ message, replyTarget, currentMemberId, onReply, onEdit, onD
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
 							})
 						]
-					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					}) : (message.deleted || message.content) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 						className: `mt-1 text-[15px] leading-relaxed whitespace-pre-wrap break-words ${message.deleted ? "italic text-slate-400 dark:text-slate-500 text-sm" : "text-slate-800 dark:text-slate-200"}`,
 						children: message.content
+					}),
+					message.audio && !message.deleted && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						"data-testid": `voice-player-${message.id}`,
+						className: "mt-2 max-w-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/60 px-3 py-2.5 flex items-center gap-3",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("audio", {
+								ref: audioRef,
+								src: message.audio.dataUrl,
+								preload: "metadata",
+								onLoadedMetadata: (e) => {
+									const dur = e.currentTarget.duration;
+									if (Number.isFinite(dur) && dur > 0) setAudioTotalSec(Math.round(dur));
+								},
+								onTimeUpdate: (e) => {
+									setAudioCurrentSec(e.currentTarget.currentTime);
+								},
+								onEnded: () => {
+									setIsPlaying(false);
+									setAudioCurrentSec(0);
+								},
+								onPause: () => setIsPlaying(false)
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => void togglePlayAudio(),
+								"aria-label": isPlaying ? "Sesli mesajı duraklat" : "Sesli mesajı oynat",
+								className: "w-9 h-9 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer",
+								children: isPlaying ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pause, { className: "w-4 h-4" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Play, { className: "w-4 h-4 ml-0.5" })
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex-1 min-w-0",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center justify-between gap-2 mb-1.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "inline-flex items-center gap-1 text-xs font-medium text-slate-700 dark:text-slate-200",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Mic, { className: "w-3 h-3 text-indigo-600 dark:text-indigo-400" }), "Sesli mesaj"]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400",
+										children: isPlaying || audioCurrentSec > 0 ? `${formatDurationSec(audioCurrentSec)} / ${formatDurationSec(audioTotalSec || message.audio.durationSec)}` : formatDurationSec(audioTotalSec || message.audio.durationSec)
+									})]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									role: "progressbar",
+									"aria-label": "Ses oynatma ilerlemesi",
+									"aria-valuemin": 0,
+									"aria-valuemax": Math.max(1, audioTotalSec || message.audio.durationSec),
+									"aria-valuenow": Math.round(audioCurrentSec),
+									onClick: (e) => {
+										const el = audioRef.current;
+										const dur = el && Number.isFinite(el.duration) && el.duration > 0 ? el.duration : audioTotalSec || message.audio?.durationSec || 0;
+										if (!el || dur <= 0) return;
+										const rect = e.currentTarget.getBoundingClientRect();
+										el.currentTime = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) * dur;
+										setAudioCurrentSec(el.currentTime);
+									},
+									className: "h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden cursor-pointer",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "h-full rounded-full bg-indigo-600 dark:bg-indigo-400 transition-[width] duration-150",
+										style: { width: `${(audioTotalSec || message.audio.durationSec) > 0 ? Math.min(100, Math.round(audioCurrentSec / Math.max(1, audioTotalSec || message.audio.durationSec) * 100)) : 0}%` }
+									})
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", {
+								href: message.audio.dataUrl,
+								download: `altili-ses-${message.id}.${getAudioExtension(message.audio.dataUrl)}`,
+								"aria-label": "Ses dosyasını indir",
+								title: "Ses dosyasını indir",
+								className: "p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, { className: "w-3.5 h-3.5" })
+							})
+						]
 					}),
 					message.poll && !message.deleted && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "mt-3 max-w-md rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 p-3.5",
@@ -12909,9 +13089,27 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 	const [pollModalOpen, setPollModalOpen] = (0, import_react.useState)(false);
 	const [channelModalOpen, setChannelModalOpen] = (0, import_react.useState)(false);
 	const [unreadByChannel, setUnreadByChannel] = (0, import_react.useState)({});
+	const [isRecording, setIsRecording] = (0, import_react.useState)(false);
+	const [recordingSec, setRecordingSec] = (0, import_react.useState)(0);
+	const [voiceNotice, setVoiceNotice] = (0, import_react.useState)(null);
 	const prevMessageCountRef = (0, import_react.useRef)(room.messages.length);
 	const messagesEndRef = (0, import_react.useRef)(null);
 	const typingTimeoutRef = (0, import_react.useRef)(null);
+	const holdingRef = (0, import_react.useRef)(false);
+	const cancelledRef = (0, import_react.useRef)(false);
+	const recordingActiveRef = (0, import_react.useRef)(false);
+	const mediaRecorderRef = (0, import_react.useRef)(null);
+	const mediaStreamRef = (0, import_react.useRef)(null);
+	const audioChunksRef = (0, import_react.useRef)([]);
+	const recordStartMsRef = (0, import_react.useRef)(0);
+	const recordTimerRef = (0, import_react.useRef)(null);
+	const noticeTimerRef = (0, import_react.useRef)(null);
+	const activeChannelIdRef = (0, import_react.useRef)(activeChannelId);
+	activeChannelIdRef.current = activeChannelId;
+	const replyingToRef = (0, import_react.useRef)(replyingTo);
+	replyingToRef.current = replyingTo;
+	const onSendMessageRef = (0, import_react.useRef)(onSendMessage);
+	onSendMessageRef.current = onSendMessage;
 	(0, import_react.useEffect)(() => {
 		if (lastOpenedChannelId && room.channels.some((c) => c.id === lastOpenedChannelId)) setActiveChannelId(lastOpenedChannelId);
 	}, [lastOpenedChannelId, room.channels]);
@@ -13014,6 +13212,151 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 			}
 		});
 	}
+	function showVoiceNotice(message) {
+		setVoiceNotice(message);
+		if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+		noticeTimerRef.current = window.setTimeout(() => {
+			setVoiceNotice(null);
+			noticeTimerRef.current = null;
+		}, 4500);
+	}
+	function stopMediaResources() {
+		if (recordTimerRef.current !== null) {
+			window.clearInterval(recordTimerRef.current);
+			recordTimerRef.current = null;
+		}
+		if (mediaStreamRef.current) {
+			for (const track of mediaStreamRef.current.getTracks()) track.stop();
+			mediaStreamRef.current = null;
+		}
+		mediaRecorderRef.current = null;
+		recordingActiveRef.current = false;
+		setIsRecording(false);
+		setRecordingSec(0);
+	}
+	function finishVoiceRecording(cancel) {
+		holdingRef.current = false;
+		if (cancel) cancelledRef.current = true;
+		const recorder = mediaRecorderRef.current;
+		if (recorder && recorder.state !== "inactive") try {
+			recorder.stop();
+		} catch {
+			stopMediaResources();
+		}
+		else if (recordingActiveRef.current) stopMediaResources();
+	}
+	async function startVoiceRecording() {
+		if (holdingRef.current || recordingActiveRef.current) return;
+		if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+			showVoiceNotice("Tarayıcınız ses kaydını desteklemiyor.");
+			return;
+		}
+		holdingRef.current = true;
+		cancelledRef.current = false;
+		setVoiceNotice(null);
+		try {
+			const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+			if (!holdingRef.current) {
+				for (const track of stream.getTracks()) track.stop();
+				showVoiceNotice("Sesli mesaj göndermek için basılı tutun.");
+				return;
+			}
+			const supportedMime = typeof MediaRecorder.isTypeSupported === "function" ? [
+				"audio/webm;codecs=opus",
+				"audio/webm",
+				"audio/mp4",
+				"audio/ogg;codecs=opus"
+			].find((type) => MediaRecorder.isTypeSupported(type)) : void 0;
+			let recorder;
+			try {
+				recorder = supportedMime ? new MediaRecorder(stream, {
+					mimeType: supportedMime,
+					audioBitsPerSecond: 24e3
+				}) : new MediaRecorder(stream, { audioBitsPerSecond: 24e3 });
+			} catch {
+				recorder = supportedMime ? new MediaRecorder(stream, { mimeType: supportedMime }) : new MediaRecorder(stream);
+			}
+			audioChunksRef.current = [];
+			mediaStreamRef.current = stream;
+			mediaRecorderRef.current = recorder;
+			recordStartMsRef.current = Date.now();
+			recordingActiveRef.current = true;
+			setRecordingSec(0);
+			setIsRecording(true);
+			recorder.ondataavailable = (event) => {
+				if (event.data && event.data.size > 0) audioChunksRef.current.push(event.data);
+			};
+			recorder.onstop = () => {
+				const elapsedMs = Date.now() - recordStartMsRef.current;
+				const chunks = [...audioChunksRef.current];
+				const wasCancelled = cancelledRef.current;
+				const mimeType = recorder.mimeType || supportedMime || "audio/webm";
+				stopMediaResources();
+				if (wasCancelled) return;
+				if (elapsedMs < 400) {
+					showVoiceNotice("Çok kısa kayıt — göndermek için biraz daha basılı tutun.");
+					return;
+				}
+				const blob = new Blob(chunks, { type: mimeType });
+				if (blob.size === 0) {
+					showVoiceNotice("Ses kaydı alınamadı, lütfen tekrar deneyin.");
+					return;
+				}
+				const reader = new FileReader();
+				reader.onload = () => {
+					const normalized = normalizeAudioDataUrl(typeof reader.result === "string" ? reader.result : "");
+					if (!normalized) {
+						showVoiceNotice("Ses dosyası biçimi desteklenmiyor.");
+						return;
+					}
+					if (normalized.length > 5e5) {
+						showVoiceNotice("Ses kaydı boyut sınırını aşıyor. Daha kısa bir kayıt gönderin.");
+						return;
+					}
+					const durationSec = Math.max(1, Math.min(120, Math.round(elapsedMs / 1e3)));
+					onSendMessageRef.current({
+						channelId: activeChannelIdRef.current,
+						content: "",
+						replyToId: replyingToRef.current?.id,
+						audio: {
+							dataUrl: normalized,
+							durationSec
+						}
+					});
+					setReplyingTo(null);
+				};
+				reader.onerror = () => {
+					showVoiceNotice("Ses dosyası işlenemedi.");
+				};
+				reader.readAsDataURL(blob);
+			};
+			recorder.start(250);
+			recordTimerRef.current = window.setInterval(() => {
+				const sec = Math.floor((Date.now() - recordStartMsRef.current) / 1e3);
+				setRecordingSec(sec);
+				if (sec >= 90) finishVoiceRecording(false);
+			}, 250);
+		} catch {
+			holdingRef.current = false;
+			stopMediaResources();
+			showVoiceNotice("Mikrofon izni verilmedi veya mikrofon bulunamadı.");
+		}
+	}
+	(0, import_react.useEffect)(() => {
+		const handlePointerRelease = () => {
+			if (holdingRef.current) finishVoiceRecording(false);
+		};
+		window.addEventListener("pointerup", handlePointerRelease);
+		window.addEventListener("pointercancel", handlePointerRelease);
+		return () => {
+			window.removeEventListener("pointerup", handlePointerRelease);
+			window.removeEventListener("pointercancel", handlePointerRelease);
+			if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+			cancelledRef.current = true;
+			finishVoiceRecording(true);
+			stopMediaResources();
+		};
+	}, []);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "h-screen w-full flex bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-hidden",
 		children: [
@@ -13196,7 +13539,7 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 										]
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 										className: "text-slate-700 dark:text-slate-300 break-words",
-										children: pm.content
+										children: pm.content || (pm.audio ? `Sesli mesaj (${formatDurationSec(pm.audio.durationSec)})` : "")
 									})]
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 									type: "button",
@@ -13275,7 +13618,7 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 										" ",
 										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 											className: "text-slate-500 dark:text-slate-400 truncate",
-											children: replyingTo.content
+											children: replyingTo.content || (replyingTo.audio ? `Sesli mesaj (${formatDurationSec(replyingTo.audio.durationSec)})` : "")
 										})
 									]
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
@@ -13286,26 +13629,60 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-3.5 h-3.5" })
 								})]
 							}),
+							voiceNotice && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								role: "status",
+								className: "mb-2 px-3 py-2 rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 flex items-center justify-between gap-3 text-xs text-amber-800 dark:text-amber-300",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: voiceNotice }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => setVoiceNotice(null),
+									"aria-label": "Sesli mesaj uyarısını kapat",
+									className: "p-0.5 rounded hover:bg-amber-100 dark:hover:bg-amber-900/50 cursor-pointer shrink-0",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-3.5 h-3.5" })
+								})]
+							}),
+							isRecording && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								"data-testid": "voice-recording-bar",
+								className: "mb-2 px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 flex items-center justify-between gap-3 text-xs",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center gap-2 min-w-0",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0" }),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "font-mono tabular-nums font-semibold text-rose-700 dark:text-rose-300",
+											children: formatDurationSec(recordingSec)
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-rose-700 dark:text-rose-300 truncate",
+											children: "Ses kaydediliyor — göndermek için bırakın"
+										})
+									]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => finishVoiceRecording(true),
+									className: "px-2 py-1 rounded-md text-xs font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 cursor-pointer shrink-0",
+									children: "İptal"
+								})]
+							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 								onSubmit: (e) => {
 									e.preventDefault();
 									submitCurrentMessage();
 								},
-								className: "flex items-end gap-2",
+								className: "flex items-end gap-1.5 sm:gap-2",
 								children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 										type: "button",
 										onClick: () => setPollModalOpen(true),
 										"aria-label": "Anket oluştur",
 										title: "Anket oluştur",
-										className: "h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer",
+										className: "h-10 px-2.5 sm:px-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChartColumn, { className: "w-4 h-4 text-slate-500 dark:text-slate-400" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 											className: "hidden sm:inline",
 											children: "Anket"
 										})]
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "flex-1",
+										className: "flex-1 min-w-0",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
 											htmlFor: "message-composer",
 											className: "sr-only",
@@ -13322,10 +13699,39 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 										})]
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										"data-testid": "voice-record-btn",
+										onPointerDown: (e) => {
+											if (e.pointerType === "mouse" && e.button !== 0) return;
+											e.preventDefault();
+											startVoiceRecording();
+										},
+										onKeyDown: (e) => {
+											if (!e.repeat && (e.key === " " || e.key === "Enter")) {
+												e.preventDefault();
+												startVoiceRecording();
+											}
+										},
+										onKeyUp: (e) => {
+											if (e.key === " " || e.key === "Enter") {
+												e.preventDefault();
+												if (holdingRef.current) finishVoiceRecording(false);
+											}
+										},
+										onContextMenu: (e) => e.preventDefault(),
+										"aria-label": "Sesli mesaj göndermek için basılı tutun",
+										title: "Basılı tutarak sesli mesaj gönder",
+										className: `h-10 px-3 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors shrink-0 select-none touch-none cursor-pointer ${isRecording ? "border-rose-500 bg-rose-600 text-white" : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"}`,
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Mic, { className: `w-4 h-4 ${isRecording ? "text-white" : "text-slate-500 dark:text-slate-400"}` }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "hidden sm:inline",
+											children: isRecording ? "Bırak" : "Ses"
+										})]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 										type: "submit",
 										disabled: !composerText.trim(),
 										"aria-label": "Mesaj gönder",
-										className: "h-10 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 text-white text-xs font-medium flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer",
+										className: "h-10 px-3 sm:px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 text-white text-xs font-medium flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Send, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 											className: "hidden sm:inline",
 											children: "Gönder"
@@ -50727,6 +51133,8 @@ function mapChannelDoc(data) {
 function mapMessageDoc(data) {
 	const hasPoll = Boolean(data.hasPoll);
 	const pollOptions = Array.isArray(data.pollOptions) ? data.pollOptions : [];
+	const hasAudio = Boolean(data.hasAudio);
+	const audioData = typeof data.audioData === "string" ? data.audioData : "";
 	const edited = Boolean(data.edited);
 	return {
 		id: String(data.id ?? ""),
@@ -50744,6 +51152,10 @@ function mapMessageDoc(data) {
 		poll: hasPoll ? {
 			question: String(data.pollQuestion ?? ""),
 			options: pollOptions
+		} : void 0,
+		audio: hasAudio && audioData ? {
+			dataUrl: audioData,
+			durationSec: Math.max(1, Math.min(120, Math.round(Number(data.audioDuration ?? 1))))
 		} : void 0
 	};
 }
@@ -50873,6 +51285,9 @@ async function createRoom(params) {
 			hasPoll: false,
 			pollQuestion: "",
 			pollOptions: [],
+			hasAudio: false,
+			audioData: "",
+			audioDuration: 0,
 			createdAt: serverTimestamp(),
 			updatedAt: serverTimestamp()
 		});
@@ -51038,7 +51453,12 @@ async function sendFirestoreMessage(params) {
 		label,
 		voterIds: []
 	})) : [];
-	if (!cleanContent && !hasPoll) return;
+	const normalizedAudioUrl = params.audio ? normalizeAudioDataUrl(params.audio.dataUrl) : "";
+	if (params.audio && !normalizedAudioUrl) throw new RoomBusinessError("Ses dosyası biçimi desteklenmiyor.");
+	if (normalizedAudioUrl.length > 5e5) throw new RoomBusinessError("Ses kaydı boyutu sınırı aşıyor. Lütfen daha kısa bir kayıt gönderin.");
+	const hasAudio = Boolean(normalizedAudioUrl);
+	const audioDuration = hasAudio ? Math.max(1, Math.min(120, Math.round(params.audio?.durationSec ?? 1))) : 0;
+	if (!cleanContent && !hasPoll && !hasAudio) return;
 	try {
 		await setDoc(doc(db, "rooms", cleanCode, "messages", params.id), {
 			id: params.id,
@@ -51055,6 +51475,9 @@ async function sendFirestoreMessage(params) {
 			hasPoll,
 			pollQuestion: cleanQuestion,
 			pollOptions: cleanOptions,
+			hasAudio,
+			audioData: normalizedAudioUrl,
+			audioDuration,
 			createdAt: serverTimestamp(),
 			updatedAt: serverTimestamp()
 		});
@@ -51085,6 +51508,9 @@ async function deleteFirestoreMessage(roomCode, messageId) {
 			deleted: true,
 			pinned: false,
 			content: "",
+			hasAudio: false,
+			audioData: "",
+			audioDuration: 0,
 			updatedAt: serverTimestamp()
 		});
 	} catch (error) {
@@ -51723,7 +52149,8 @@ function useChatSocket(session, onInvalidSession) {
 					label,
 					voterIds: []
 				}))
-			} : void 0
+			} : void 0,
+			audio: payload.audio
 		};
 		setMessages((prev) => upsertMessage(prev, optimisticMsg));
 		sendFirestoreMessage({
@@ -51735,7 +52162,8 @@ function useChatSocket(session, onInvalidSession) {
 			senderColor: session.color,
 			content: payload.content,
 			replyToId: payload.replyToId,
-			poll: payload.poll
+			poll: payload.poll,
+			audio: payload.audio
 		}).catch((err) => {
 			setSocketError(err.message || "Mesaj gönderilemedi.");
 		});

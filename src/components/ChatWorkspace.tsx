@@ -4,13 +4,15 @@ import {
   Hash,
   Menu,
   MessageSquare,
+  Mic,
   Pin,
   Search,
   Send,
   X,
 } from 'lucide-react';
-import { filterMessages } from '../shared/chatLogic';
+import { filterMessages, formatDurationSec, normalizeAudioDataUrl } from '../shared/chatLogic';
 import {
+  AudioData,
   Channel,
   ClientSession,
   MAX_ROOM_MEMBERS,
@@ -39,6 +41,7 @@ interface ChatWorkspaceProps {
     content: string;
     replyToId?: string;
     poll?: { question: string; options: string[] };
+    audio?: AudioData;
   }) => void;
   onEditMessage: (messageId: string, content: string) => void;
   onDeleteMessage: (messageId: string) => void;
@@ -82,10 +85,29 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
   const [pollModalOpen, setPollModalOpen] = useState(false);
   const [channelModalOpen, setChannelModalOpen] = useState(false);
   const [unreadByChannel, setUnreadByChannel] = useState<Record<string, number>>({});
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingSec, setRecordingSec] = useState(0);
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
 
   const prevMessageCountRef = useRef<number>(room.messages.length);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const typingTimeoutRef = useRef<number | null>(null);
+
+  const holdingRef = useRef(false);
+  const cancelledRef = useRef(false);
+  const recordingActiveRef = useRef(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const recordStartMsRef = useRef<number>(0);
+  const recordTimerRef = useRef<number | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
+  const activeChannelIdRef = useRef(activeChannelId);
+  activeChannelIdRef.current = activeChannelId;
+  const replyingToRef = useRef(replyingTo);
+  replyingToRef.current = replyingTo;
+  const onSendMessageRef = useRef(onSendMessage);
+  onSendMessageRef.current = onSendMessage;
 
   // Switch to newly created channel or opened DM automatically
   useEffect(() => {
@@ -220,6 +242,199 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       poll: { question, options },
     });
   }
+
+  function showVoiceNotice(message: string) {
+    setVoiceNotice(message);
+    if (noticeTimerRef.current !== null) {
+      window.clearTimeout(noticeTimerRef.current);
+    }
+    noticeTimerRef.current = window.setTimeout(() => {
+      setVoiceNotice(null);
+      noticeTimerRef.current = null;
+    }, 4500);
+  }
+
+  function stopMediaResources() {
+    if (recordTimerRef.current !== null) {
+      window.clearInterval(recordTimerRef.current);
+      recordTimerRef.current = null;
+    }
+    if (mediaStreamRef.current) {
+      for (const track of mediaStreamRef.current.getTracks()) {
+        track.stop();
+      }
+      mediaStreamRef.current = null;
+    }
+    mediaRecorderRef.current = null;
+    recordingActiveRef.current = false;
+    setIsRecording(false);
+    setRecordingSec(0);
+  }
+
+  function finishVoiceRecording(cancel: boolean) {
+    holdingRef.current = false;
+    if (cancel) {
+      cancelledRef.current = true;
+    }
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== 'inactive') {
+      try {
+        recorder.stop();
+      } catch {
+        stopMediaResources();
+      }
+    } else if (recordingActiveRef.current) {
+      stopMediaResources();
+    }
+  }
+
+  async function startVoiceRecording() {
+    if (holdingRef.current || recordingActiveRef.current) return;
+
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === 'undefined'
+    ) {
+      showVoiceNotice('Tarayıcınız ses kaydını desteklemiyor.');
+      return;
+    }
+
+    holdingRef.current = true;
+    cancelledRef.current = false;
+    setVoiceNotice(null);
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+      if (!holdingRef.current) {
+        for (const track of stream.getTracks()) {
+          track.stop();
+        }
+        showVoiceNotice('Sesli mesaj göndermek için basılı tutun.');
+        return;
+      }
+
+      const preferredTypes = [
+        'audio/webm;codecs=opus',
+        'audio/webm',
+        'audio/mp4',
+        'audio/ogg;codecs=opus',
+      ];
+      const supportedMime =
+        typeof MediaRecorder.isTypeSupported === 'function'
+          ? preferredTypes.find((type) => MediaRecorder.isTypeSupported(type))
+          : undefined;
+
+      let recorder: MediaRecorder;
+      try {
+        recorder = supportedMime
+          ? new MediaRecorder(stream, { mimeType: supportedMime, audioBitsPerSecond: 24000 })
+          : new MediaRecorder(stream, { audioBitsPerSecond: 24000 });
+      } catch {
+        recorder = supportedMime
+          ? new MediaRecorder(stream, { mimeType: supportedMime })
+          : new MediaRecorder(stream);
+      }
+
+      audioChunksRef.current = [];
+      mediaStreamRef.current = stream;
+      mediaRecorderRef.current = recorder;
+      recordStartMsRef.current = Date.now();
+      recordingActiveRef.current = true;
+      setRecordingSec(0);
+      setIsRecording(true);
+
+      recorder.ondataavailable = (event: BlobEvent) => {
+        if (event.data && event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        const elapsedMs = Date.now() - recordStartMsRef.current;
+        const chunks = [...audioChunksRef.current];
+        const wasCancelled = cancelledRef.current;
+        const mimeType = recorder.mimeType || supportedMime || 'audio/webm';
+        stopMediaResources();
+
+        if (wasCancelled) return;
+        if (elapsedMs < 400) {
+          showVoiceNotice('Çok kısa kayıt — göndermek için biraz daha basılı tutun.');
+          return;
+        }
+
+        const blob = new Blob(chunks, { type: mimeType });
+        if (blob.size === 0) {
+          showVoiceNotice('Ses kaydı alınamadı, lütfen tekrar deneyin.');
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          const rawUrl = typeof reader.result === 'string' ? reader.result : '';
+          const normalized = normalizeAudioDataUrl(rawUrl);
+          if (!normalized) {
+            showVoiceNotice('Ses dosyası biçimi desteklenmiyor.');
+            return;
+          }
+          if (normalized.length > 500000) {
+            showVoiceNotice('Ses kaydı boyut sınırını aşıyor. Daha kısa bir kayıt gönderin.');
+            return;
+          }
+          const durationSec = Math.max(1, Math.min(120, Math.round(elapsedMs / 1000)));
+          onSendMessageRef.current({
+            channelId: activeChannelIdRef.current,
+            content: '',
+            replyToId: replyingToRef.current?.id,
+            audio: {
+              dataUrl: normalized,
+              durationSec,
+            },
+          });
+          setReplyingTo(null);
+        };
+        reader.onerror = () => {
+          showVoiceNotice('Ses dosyası işlenemedi.');
+        };
+        reader.readAsDataURL(blob);
+      };
+
+      recorder.start(250);
+
+      recordTimerRef.current = window.setInterval(() => {
+        const sec = Math.floor((Date.now() - recordStartMsRef.current) / 1000);
+        setRecordingSec(sec);
+        if (sec >= 90) {
+          finishVoiceRecording(false);
+        }
+      }, 250);
+    } catch {
+      holdingRef.current = false;
+      stopMediaResources();
+      showVoiceNotice('Mikrofon izni verilmedi veya mikrofon bulunamadı.');
+    }
+  }
+
+  useEffect(() => {
+    const handlePointerRelease = () => {
+      if (holdingRef.current) {
+        finishVoiceRecording(false);
+      }
+    };
+    window.addEventListener('pointerup', handlePointerRelease);
+    window.addEventListener('pointercancel', handlePointerRelease);
+    return () => {
+      window.removeEventListener('pointerup', handlePointerRelease);
+      window.removeEventListener('pointercancel', handlePointerRelease);
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current);
+      }
+      cancelledRef.current = true;
+      finishVoiceRecording(true);
+      stopMediaResources();
+    };
+  }, []);
 
   return (
     <div className="h-screen w-full flex bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-hidden">
@@ -413,7 +628,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                         {pm.senderName}:{' '}
                       </span>
                       <span className="text-slate-700 dark:text-slate-300 break-words">
-                        {pm.content}
+                        {pm.content || (pm.audio ? `Sesli mesaj (${formatDurationSec(pm.audio.durationSec)})` : '')}
                       </span>
                     </div>
                     <button
@@ -505,7 +720,10 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                 </span>{' '}
                 mesajına yanıt veriliyor:{' '}
                 <span className="text-slate-500 dark:text-slate-400 truncate">
-                  {replyingTo.content}
+                  {replyingTo.content ||
+                    (replyingTo.audio
+                      ? `Sesli mesaj (${formatDurationSec(replyingTo.audio.durationSec)})`
+                      : '')}
                 </span>
               </div>
               <button
@@ -519,25 +737,66 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             </div>
           )}
 
+          {voiceNotice && (
+            <div
+              role="status"
+              className="mb-2 px-3 py-2 rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 flex items-center justify-between gap-3 text-xs text-amber-800 dark:text-amber-300"
+            >
+              <span>{voiceNotice}</span>
+              <button
+                type="button"
+                onClick={() => setVoiceNotice(null)}
+                aria-label="Sesli mesaj uyarısını kapat"
+                className="p-0.5 rounded hover:bg-amber-100 dark:hover:bg-amber-900/50 cursor-pointer shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {isRecording && (
+            <div
+              data-testid="voice-recording-bar"
+              className="mb-2 px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 flex items-center justify-between gap-3 text-xs"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0" />
+                <span className="font-mono tabular-nums font-semibold text-rose-700 dark:text-rose-300">
+                  {formatDurationSec(recordingSec)}
+                </span>
+                <span className="text-rose-700 dark:text-rose-300 truncate">
+                  Ses kaydediliyor — göndermek için bırakın
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => finishVoiceRecording(true)}
+                className="px-2 py-1 rounded-md text-xs font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 cursor-pointer shrink-0"
+              >
+                İptal
+              </button>
+            </div>
+          )}
+
           <form
             onSubmit={(e) => {
               e.preventDefault();
               submitCurrentMessage();
             }}
-            className="flex items-end gap-2"
+            className="flex items-end gap-1.5 sm:gap-2"
           >
             <button
               type="button"
               onClick={() => setPollModalOpen(true)}
               aria-label="Anket oluştur"
               title="Anket oluştur"
-              className="h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+              className="h-10 px-2.5 sm:px-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
             >
               <BarChart3 className="w-4 h-4 text-slate-500 dark:text-slate-400" />
               <span className="hidden sm:inline">Anket</span>
             </button>
 
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <label htmlFor="message-composer" className="sr-only">
                 Mesaj yazın
               </label>
@@ -554,10 +813,49 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             </div>
 
             <button
+              type="button"
+              data-testid="voice-record-btn"
+              onPointerDown={(e) => {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                e.preventDefault();
+                void startVoiceRecording();
+              }}
+              onKeyDown={(e) => {
+                if (!e.repeat && (e.key === ' ' || e.key === 'Enter')) {
+                  e.preventDefault();
+                  void startVoiceRecording();
+                }
+              }}
+              onKeyUp={(e) => {
+                if (e.key === ' ' || e.key === 'Enter') {
+                  e.preventDefault();
+                  if (holdingRef.current) {
+                    finishVoiceRecording(false);
+                  }
+                }
+              }}
+              onContextMenu={(e) => e.preventDefault()}
+              aria-label="Sesli mesaj göndermek için basılı tutun"
+              title="Basılı tutarak sesli mesaj gönder"
+              className={`h-10 px-3 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors shrink-0 select-none touch-none cursor-pointer ${
+                isRecording
+                  ? 'border-rose-500 bg-rose-600 text-white'
+                  : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
+              }`}
+            >
+              <Mic
+                className={`w-4 h-4 ${
+                  isRecording ? 'text-white' : 'text-slate-500 dark:text-slate-400'
+                }`}
+              />
+              <span className="hidden sm:inline">{isRecording ? 'Bırak' : 'Ses'}</span>
+            </button>
+
+            <button
               type="submit"
               disabled={!composerText.trim()}
               aria-label="Mesaj gönder"
-              className="h-10 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 text-white text-xs font-medium flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+              className="h-10 px-3 sm:px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 text-white text-xs font-medium flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Gönder</span>
