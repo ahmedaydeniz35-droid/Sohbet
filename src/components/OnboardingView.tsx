@@ -1,5 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Check, Moon, Server, Sun, Users } from 'lucide-react';
+import { ArrowRight, Check, Moon, Sun, Users } from 'lucide-react';
+import {
+  createRoom,
+  getRoomSummary,
+  joinOrReconnectRoom,
+  RoomBusinessError,
+} from '../services/firestoreChat';
 import { normalizeRoomCode, validateDisplayName, validateRoomName } from '../shared/chatLogic';
 import {
   AVATAR_COLORS,
@@ -9,12 +15,6 @@ import {
   RoomSummary,
 } from '../shared/types';
 import { AVATAR_STYLE } from '../utils/avatar';
-import {
-  buildApiUrl,
-  getSavedServerUrl,
-  isNativeApp,
-  saveServerUrl,
-} from '../utils/serverConfig';
 
 interface OnboardingViewProps {
   initialRoomCode: string;
@@ -42,10 +42,6 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
   const [error, setError] = useState<string | null>(initialError ?? null);
   const [roomPreview, setRoomPreview] = useState<RoomSummary | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
-  const nativeMode = isNativeApp();
-  const [serverUrl, setServerUrl] = useState(() => getSavedServerUrl());
-  const [serverPanelOpen, setServerPanelOpen] = useState(() => nativeMode && !getSavedServerUrl());
-  const [serverCheckStatus, setServerCheckStatus] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialError) setError(initialError);
@@ -53,10 +49,6 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
 
   useEffect(() => {
     if (mode !== 'join') {
-      setRoomPreview(null);
-      return;
-    }
-    if (nativeMode && !serverUrl) {
       setRoomPreview(null);
       return;
     }
@@ -68,12 +60,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
 
     let cancelled = false;
     setPreviewLoading(true);
-    fetch(buildApiUrl(`/api/rooms/${clean}`, serverUrl))
-      .then(async (res) => {
-        if (!res.ok) return null;
-        const json = (await res.json()) as { summary: RoomSummary };
-        return json.summary;
-      })
+    getRoomSummary(clean)
       .then((summary) => {
         if (!cancelled) setRoomPreview(summary);
       })
@@ -87,28 +74,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [roomCode, mode, nativeMode, serverUrl]);
-
-  async function handleSaveServerUrl(e: React.FormEvent) {
-    e.preventDefault();
-    const saved = saveServerUrl(serverUrl);
-    setServerUrl(saved);
-    if (!saved) {
-      setServerCheckStatus('Varsayılan aynı alan adı kullanılıyor.');
-      return;
-    }
-    setServerCheckStatus('Bağlantı test ediliyor...');
-    try {
-      const res = await fetch(buildApiUrl('/api/health', saved));
-      if (res.ok) {
-        setServerCheckStatus('Sunucuya bağlanıldı.');
-      } else {
-        setServerCheckStatus('Sunucu yanıt verdi ama sağlık kontrolü başarısız.');
-      }
-    } catch {
-      setServerCheckStatus('Sunucuya ulaşılamadı. Adresi kontrol edin.');
-    }
-  }
+  }, [roomCode, mode]);
 
   async function handleJoinSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -128,27 +94,23 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
 
     setSubmitting(true);
     try {
-      const res = await fetch(buildApiUrl(`/api/rooms/${cleanCode}/join`, serverUrl), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          displayName: nameCheck.value,
-          color,
-        }),
+      const data = await joinOrReconnectRoom({
+        roomCode: cleanCode,
+        displayName: nameCheck.value,
+        color,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Odaya katılınamadı.');
-        return;
-      }
       onSessionReady({
         roomCode: data.roomCode,
         memberId: data.member.id,
         memberName: data.member.name,
         color: data.member.color,
       });
-    } catch {
-      setError('Sunucuya bağlanılamadı. Lütfen tekrar deneyin.');
+    } catch (err) {
+      if (err instanceof RoomBusinessError) {
+        setError(err.message);
+      } else {
+        setError('Odaya katılınamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -171,28 +133,23 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
 
     setSubmitting(true);
     try {
-      const res = await fetch(buildApiUrl('/api/rooms', serverUrl), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          roomName: roomCheck.value,
-          displayName: nameCheck.value,
-          color,
-        }),
+      const data = await createRoom({
+        roomName: roomCheck.value,
+        displayName: nameCheck.value,
+        color,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Oda oluşturulamadı.');
-        return;
-      }
       onSessionReady({
         roomCode: data.roomCode,
         memberId: data.member.id,
         memberName: data.member.name,
         color: data.member.color,
       });
-    } catch {
-      setError('Sunucuya bağlanılamadı. Lütfen tekrar deneyin.');
+    } catch (err) {
+      if (err instanceof RoomBusinessError) {
+        setError(err.message);
+      } else {
+        setError('Oda oluşturulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -203,28 +160,24 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
     setError(null);
     setSubmitting(true);
     try {
-      const res = await fetch(buildApiUrl(`/api/rooms/${savedSession.roomCode}/join`, serverUrl), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          memberId: savedSession.memberId,
-          displayName: savedSession.memberName,
-          color: savedSession.color,
-        }),
+      const data = await joinOrReconnectRoom({
+        roomCode: savedSession.roomCode,
+        memberId: savedSession.memberId,
+        displayName: savedSession.memberName,
+        color: savedSession.color,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Önceki oturuma dönülemedi.');
-        return;
-      }
       onSessionReady({
         roomCode: data.roomCode,
         memberId: data.member.id,
         memberName: data.member.name,
         color: data.member.color,
       });
-    } catch {
-      setError('Sunucuya bağlanılamadı.');
+    } catch (err) {
+      if (err instanceof RoomBusinessError) {
+        setError(err.message);
+      } else {
+        setError('Önceki oturuma dönülemedi.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -243,16 +196,6 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
             </span>
             <button
               type="button"
-              onClick={() => setServerPanelOpen((v) => !v)}
-              aria-label="Sunucu adresi ayarları"
-              aria-expanded={serverPanelOpen}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Server className="w-3.5 h-3.5" />
-              <span>Sunucu</span>
-            </button>
-            <button
-              type="button"
               onClick={onToggleDarkMode}
               aria-label={darkMode ? 'Açık temaya geç' : 'Koyu temaya geç'}
               className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
@@ -262,45 +205,6 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
           </div>
         </div>
       </header>
-
-      {serverPanelOpen && (
-        <div className="w-full border-b border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/80">
-          <form
-            onSubmit={handleSaveServerUrl}
-            className="max-w-4xl mx-auto px-6 py-3 flex flex-col sm:flex-row sm:items-end gap-3"
-          >
-            <div className="flex-1">
-              <label
-                htmlFor="server-url-input"
-                className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
-              >
-                Ortak Sunucu Adresi (APK kullanımı için Render/Railway veya yerel ağ adresi)
-              </label>
-              <input
-                id="server-url-input"
-                type="text"
-                value={serverUrl}
-                onChange={(e) => setServerUrl(e.target.value)}
-                placeholder="Örn. https://sohbet.onrender.com veya http://192.168.1.25:3000"
-                className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-600"
-              />
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="submit"
-                className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium cursor-pointer"
-              >
-                Kaydet ve Test Et
-              </button>
-              {serverCheckStatus && (
-                <span className="text-xs text-slate-600 dark:text-slate-300">
-                  {serverCheckStatus}
-                </span>
-              )}
-            </div>
-          </form>
-        </div>
-      )}
 
       <main className="flex-1 flex items-center justify-center px-6 py-10">
         <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
@@ -314,7 +218,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
                 Kalabalıktan uzak, sadece altınız için bir oda.
               </h1>
               <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400 mb-6">
-                Arkadaş grubunuz, proje ekibiniz veya aileniz için 6 koltukla sınırlı, anlık senkronize yazışma alanı. Kanallar açın, birebir mesajlaşın, hızlı anketlerle karar alın.
+                Arkadaş grubunuz, proje ekibiniz veya aileniz için 6 koltukla sınırlı, sunucu ayarı gerektirmeden anlık senkronize yazışma alanı. Kanallar açın, birebir mesajlaşın, hızlı anketlerle karar alın.
               </p>
 
               {/* 6 Seat Visual Meter */}
@@ -363,7 +267,11 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
             {savedSession && (
               <div className="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800">
                 <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
-                  Kayıtlı oturumunuz bulundu: <strong className="text-slate-800 dark:text-slate-200">{savedSession.memberName}</strong> ({savedSession.roomCode})
+                  Kayıtlı oturumunuz bulundu:{' '}
+                  <strong className="text-slate-800 dark:text-slate-200">
+                    {savedSession.memberName}
+                  </strong>{' '}
+                  ({savedSession.roomCode})
                 </p>
                 <button
                   type="button"
@@ -427,7 +335,10 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
               </div>
             )}
 
-            <form onSubmit={mode === 'join' ? handleJoinSubmit : handleCreateSubmit} className="space-y-4">
+            <form
+              onSubmit={mode === 'join' ? handleJoinSubmit : handleCreateSubmit}
+              className="space-y-4"
+            >
               {mode === 'join' ? (
                 <div>
                   <label
@@ -503,7 +414,9 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
                         aria-label={`${style.label} renk seç`}
                         aria-pressed={selected}
                         className={`w-9 h-9 rounded-lg ${style.bg} ${style.text} flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-indigo-600 ${
-                          selected ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white scale-105' : 'opacity-80 hover:opacity-100'
+                          selected
+                            ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white scale-105'
+                            : 'opacity-80 hover:opacity-100'
                         }`}
                       >
                         {selected && <Check className="w-4 h-4" />}
@@ -513,23 +426,26 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
                 </div>
               </div>
 
-              {mode === 'join' && roomPreview !== null && roomPreview.memberCount >= roomPreview.maxMembers && !error && (
-                <div className="px-3.5 py-2.5 rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50/80 dark:bg-amber-950/30 text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between gap-2">
-                  <span>
-                    Bu oda şu an 6/6 dolu. Mevcut bir üye adıyla tekrar bağlanabilir veya yeni oda kurabilirsiniz.
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode('create');
-                      setError(null);
-                    }}
-                    className="font-semibold underline shrink-0 cursor-pointer"
-                  >
-                    Yeni Oda Kur
-                  </button>
-                </div>
-              )}
+              {mode === 'join' &&
+                roomPreview !== null &&
+                roomPreview.memberCount >= roomPreview.maxMembers &&
+                !error && (
+                  <div className="px-3.5 py-2.5 rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50/80 dark:bg-amber-950/30 text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between gap-2">
+                    <span>
+                      Bu oda şu an 6/6 dolu. Mevcut bir üye adıyla tekrar bağlanabilir veya yeni oda kurabilirsiniz.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode('create');
+                        setError(null);
+                      }}
+                      className="font-semibold underline shrink-0 cursor-pointer"
+                    >
+                      Yeni Oda Kur
+                    </button>
+                  </div>
+                )}
 
               <div className="pt-2">
                 <button

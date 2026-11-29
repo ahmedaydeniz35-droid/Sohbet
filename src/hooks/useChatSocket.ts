@@ -1,13 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { upsertMessage } from '../shared/chatLogic';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { collection, doc, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { db, handleFirestoreError, OperationType } from '../firebase';
 import {
-  ClientEvent,
-  ClientSession,
-  Message,
-  Room,
-  ServerEvent,
-} from '../shared/types';
-import { buildWsUrl } from '../utils/serverConfig';
+  createFirestoreChannel,
+  deleteFirestoreMessage,
+  editFirestoreMessage,
+  mapChannelDoc,
+  mapMemberDoc,
+  mapMessageDoc,
+  openFirestoreDm,
+  pinFirestoreMessage,
+  reactFirestoreMessage,
+  sendFirestoreMessage,
+  setFirestoreTyping,
+  setMemberOnlineStatus,
+  toIsoString,
+  voteFirestorePoll,
+} from '../services/firestoreChat';
+import { getVisibleChannelsForMember, normalizeRoomCode, upsertMessage } from '../shared/chatLogic';
+import { Channel, ClientSession, Member, Message, Room } from '../shared/types';
 
 export type ConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 
@@ -34,164 +45,208 @@ interface UseChatSocketResult {
   lastOpenedChannelId: string | null;
 }
 
+const DEFAULT_CHANNEL_ORDER: Record<string, number> = {
+  genel: 0,
+  planlar: 1,
+  duyurular: 2,
+};
+
 export function useChatSocket(
   session: ClientSession | null,
   onInvalidSession: (reason: string) => void,
 ): UseChatSocketResult {
-  const [room, setRoom] = useState<Room | null>(null);
+  const [roomMeta, setRoomMeta] = useState<{ code: string; name: string; createdAt: string } | null>(
+    null,
+  );
+  const [members, setMembers] = useState<Member[]>([]);
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [typingByChannel, setTypingByChannel] = useState<Record<string, string[]>>({});
   const [connectionState, setConnectionState] = useState<ConnectionState>('disconnected');
   const [socketError, setSocketError] = useState<string | null>(null);
   const [lastOpenedChannelId, setLastOpenedChannelId] = useState<string | null>(null);
 
-  const wsRef = useRef<WebSocket | null>(null);
-  const queueRef = useRef<ClientEvent[]>([]);
-  const reconnectTimerRef = useRef<number | null>(null);
   const onInvalidRef = useRef(onInvalidSession);
   onInvalidRef.current = onInvalidSession;
-
-  const sendEvent = useCallback((event: ClientEvent) => {
-    const ws = wsRef.current;
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify(event));
-    } else {
-      queueRef.current.push(event);
-    }
-  }, []);
+  const seenSelfRef = useRef(false);
+  const removedSelfRef = useRef(false);
+  const membersRef = useRef<Member[]>([]);
+  membersRef.current = members;
 
   useEffect(() => {
     if (!session) {
-      setRoom(null);
+      setRoomMeta(null);
+      setMembers([]);
+      setChannels([]);
+      setMessages([]);
       setTypingByChannel({});
       setConnectionState('disconnected');
+      seenSelfRef.current = false;
       return;
     }
 
-    let cancelled = false;
-    let attempt = 0;
+    const cleanCode = normalizeRoomCode(session.roomCode);
+    seenSelfRef.current = false;
+    removedSelfRef.current = false;
+    setConnectionState('connecting');
+    setSocketError(null);
 
-    function connect() {
-      if (cancelled || !session) return;
-      setConnectionState(attempt === 0 ? 'connecting' : 'reconnecting');
+    void setMemberOnlineStatus(cleanCode, session.memberId, true);
+    const heartbeatTimer = window.setInterval(() => {
+      if (document.visibilityState !== 'hidden') {
+        void setMemberOnlineStatus(cleanCode, session.memberId, true);
+      }
+    }, 25_000);
 
-      const ws = new WebSocket(buildWsUrl('/ws'));
-      wsRef.current = ws;
+    const handleVisibilityOrUnload = () => {
+      if (document.visibilityState === 'hidden') {
+        void setMemberOnlineStatus(cleanCode, session.memberId, false);
+      } else {
+        void setMemberOnlineStatus(cleanCode, session.memberId, true);
+      }
+    };
+    const handleUnload = () => {
+      void setMemberOnlineStatus(cleanCode, session.memberId, false);
+    };
+    document.addEventListener('visibilitychange', handleVisibilityOrUnload);
+    window.addEventListener('beforeunload', handleUnload);
 
-      ws.onopen = () => {
-        if (cancelled) {
-          ws.close();
+    const roomPath = `rooms/${cleanCode}`;
+    const unsubRoom = onSnapshot(
+      doc(db, 'rooms', cleanCode),
+      (snap) => {
+        if (!snap.exists()) {
+          onInvalidRef.current('Oda bulunamadı.');
           return;
         }
-        attempt = 0;
+        const data = snap.data();
+        setRoomMeta({
+          code: String(data.code ?? cleanCode),
+          name: String(data.name ?? ''),
+          createdAt: toIsoString(data.createdAt),
+        });
         setConnectionState('connected');
-        setSocketError(null);
-        ws.send(
-          JSON.stringify({
-            type: 'auth:join',
-            roomCode: session.roomCode,
-            memberId: session.memberId,
-          } satisfies ClientEvent),
-        );
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, roomPath);
+      },
+    );
 
-        // Flush any buffered events
-        if (queueRef.current.length > 0) {
-          const pending = [...queueRef.current];
-          queueRef.current = [];
-          for (const ev of pending) {
-            ws.send(JSON.stringify(ev));
-          }
-        }
-      };
-
-      ws.onmessage = (ev) => {
-        let data: ServerEvent;
-        try {
-          data = JSON.parse(String(ev.data)) as ServerEvent;
-        } catch {
+    const membersPath = `rooms/${cleanCode}/members`;
+    const unsubMembers = onSnapshot(
+      collection(db, 'rooms', cleanCode, 'members'),
+      (snap) => {
+        const list = snap.docs
+          .map((d) => mapMemberDoc(d.data()))
+          .sort((a, b) => a.seat - b.seat);
+        const hasSelf = list.some((m) => m.id === session.memberId);
+        if (hasSelf) {
+          seenSelfRef.current = true;
+        } else if (seenSelfRef.current) {
+          removedSelfRef.current = true;
+          onInvalidRef.current('Odadan ayrıldınız.');
           return;
         }
+        setMembers(list);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, membersPath);
+      },
+    );
 
-        switch (data.type) {
-          case 'room:state':
-            setRoom(data.room);
-            setTypingByChannel(data.typingByChannel);
-            break;
+    const channelsPath = `rooms/${cleanCode}/channels`;
+    const unsubChannels = onSnapshot(
+      collection(db, 'rooms', cleanCode, 'channels'),
+      (snap) => {
+        const list = snap.docs
+          .map((d) => mapChannelDoc(d.data()))
+          .sort((a, b) => {
+            if (a.type !== b.type) return a.type === 'channel' ? -1 : 1;
+            const orderA = DEFAULT_CHANNEL_ORDER[a.id] ?? 100;
+            const orderB = DEFAULT_CHANNEL_ORDER[b.id] ?? 100;
+            if (orderA !== orderB) return orderA - orderB;
+            return a.createdAt.localeCompare(b.createdAt);
+          });
+        setChannels(list);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, channelsPath);
+      },
+    );
 
-          case 'presence:update':
-            setRoom((prev) => (prev ? { ...prev, members: data.members } : prev));
-            break;
+    const messagesPath = `rooms/${cleanCode}/messages`;
+    const unsubMessages = onSnapshot(
+      query(collection(db, 'rooms', cleanCode, 'messages'), orderBy('createdAt', 'asc')),
+      (snap) => {
+        const list = snap.docs.map((d) =>
+          mapMessageDoc(d.data({ serverTimestamps: 'estimate' })),
+        );
+        setMessages((prev) => {
+          // Preserve any purely optimistic message not yet confirmed by snapshot
+          const serverIds = new Set(list.map((m) => m.id));
+          const optimisticOnly = prev.filter(
+            (m) => m.id.startsWith('msg_') && !serverIds.has(m.id) && Date.now() - Date.parse(m.createdAt) < 8000,
+          );
+          let merged = list;
+          for (const opt of optimisticOnly) {
+            merged = upsertMessage(merged, opt);
+          }
+          return merged;
+        });
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, messagesPath);
+      },
+    );
 
-          case 'typing:update':
-            setTypingByChannel((prev) => ({
-              ...prev,
-              [data.channelId]: data.memberIds,
-            }));
-            break;
-
-          case 'message:upsert':
-            setRoom((prev) =>
-              prev
-                ? { ...prev, messages: upsertMessage(prev.messages, data.message) }
-                : prev,
-            );
-            break;
-
-          case 'channel:upsert':
-            setRoom((prev) => {
-              if (!prev) return prev;
-              const exists = prev.channels.some((c) => c.id === data.channel.id);
-              const channels = exists
-                ? prev.channels.map((c) => (c.id === data.channel.id ? data.channel : c))
-                : [...prev.channels, data.channel];
-              return { ...prev, channels };
-            });
-            setLastOpenedChannelId(data.channel.id);
-            break;
-
-          case 'member:left':
-            if (data.memberId === session.memberId) {
-              onInvalidRef.current('Odadan ayrıldınız.');
-              return;
-            }
-            setRoom((prev) => (prev ? { ...prev, members: data.members } : prev));
-            break;
-
-          case 'error':
-            if (data.message.includes('Oturum geçersiz') || data.message.includes('Oda bulunamadı')) {
-              onInvalidRef.current(data.message);
-            } else {
-              setSocketError(data.message);
-            }
-            break;
+    const typingPath = `rooms/${cleanCode}/typing`;
+    const unsubTyping = onSnapshot(
+      collection(db, 'rooms', cleanCode, 'typing'),
+      (snap) => {
+        const now = Date.now();
+        const next: Record<string, string[]> = {};
+        for (const d of snap.docs) {
+          const data = d.data({ serverTimestamps: 'estimate' });
+          if (!data.isTyping || !data.channelId) continue;
+          const updatedMs = Date.parse(toIsoString(data.updatedAt));
+          if (!Number.isNaN(updatedMs) && now - updatedMs > 8000) continue;
+          const chId = String(data.channelId);
+          if (!next[chId]) next[chId] = [];
+          next[chId].push(String(data.memberId));
         }
-      };
-
-      ws.onclose = () => {
-        if (cancelled) return;
-        setConnectionState('reconnecting');
-        attempt += 1;
-        const delay = Math.min(1000 * Math.pow(1.5, attempt), 6000);
-        reconnectTimerRef.current = window.setTimeout(connect, delay);
-      };
-
-      ws.onerror = () => {
-        ws.close();
-      };
-    }
-
-    connect();
+        setTypingByChannel(next);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, typingPath);
+      },
+    );
 
     return () => {
-      cancelled = true;
-      if (reconnectTimerRef.current !== null) {
-        clearTimeout(reconnectTimerRef.current);
-      }
-      if (wsRef.current) {
-        wsRef.current.close();
-        wsRef.current = null;
+      window.clearInterval(heartbeatTimer);
+      document.removeEventListener('visibilitychange', handleVisibilityOrUnload);
+      window.removeEventListener('beforeunload', handleUnload);
+      unsubRoom();
+      unsubMembers();
+      unsubChannels();
+      unsubMessages();
+      unsubTyping();
+      if (!removedSelfRef.current) {
+        void setMemberOnlineStatus(cleanCode, session.memberId, false);
       }
     };
   }, [session]);
+
+  const room: Room | null = useMemo(() => {
+    if (!roomMeta || !session) return null;
+    return {
+      code: roomMeta.code,
+      name: roomMeta.name,
+      createdAt: roomMeta.createdAt,
+      members,
+      channels: getVisibleChannelsForMember(channels, session.memberId),
+      messages,
+    };
+  }, [roomMeta, members, channels, messages, session]);
 
   const sendMessage = useCallback(
     (payload: {
@@ -203,7 +258,6 @@ export function useChatSocket(
       if (!session) return;
       const id = `msg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 
-      // Optimistic local append for instant feel; server broadcast reconciles idempotently
       const optimisticMsg: Message = {
         id,
         channelId: payload.channelId,
@@ -218,7 +272,7 @@ export function useChatSocket(
           ? {
               question: payload.poll.question,
               options: payload.poll.options.map((label, idx) => ({
-                id: `pending_${idx}`,
+                id: `opt_${idx + 1}`,
                 label,
                 voterIds: [],
               })),
@@ -226,76 +280,117 @@ export function useChatSocket(
           : undefined,
       };
 
-      setRoom((prev) =>
-        prev ? { ...prev, messages: upsertMessage(prev.messages, optimisticMsg) } : prev,
-      );
+      setMessages((prev) => upsertMessage(prev, optimisticMsg));
 
-      sendEvent({
-        type: 'message:send',
+      void sendFirestoreMessage({
+        roomCode: session.roomCode,
         id,
         channelId: payload.channelId,
+        senderId: session.memberId,
+        senderName: session.memberName,
+        senderColor: session.color,
         content: payload.content,
         replyToId: payload.replyToId,
         poll: payload.poll,
+      }).catch((err: Error) => {
+        setSocketError(err.message || 'Mesaj gönderilemedi.');
       });
     },
-    [session, sendEvent],
+    [session],
   );
 
   const editMessage = useCallback(
     (messageId: string, content: string) => {
-      sendEvent({ type: 'message:edit', messageId, content });
+      if (!session) return;
+      void editFirestoreMessage(session.roomCode, messageId, content).catch((err: Error) => {
+        setSocketError(err.message || 'Mesaj düzenlenemedi.');
+      });
     },
-    [sendEvent],
+    [session],
   );
 
   const deleteMessage = useCallback(
     (messageId: string) => {
-      sendEvent({ type: 'message:delete', messageId });
+      if (!session) return;
+      void deleteFirestoreMessage(session.roomCode, messageId).catch((err: Error) => {
+        setSocketError(err.message || 'Mesaj silinemedi.');
+      });
     },
-    [sendEvent],
+    [session],
   );
 
   const reactMessage = useCallback(
     (messageId: string, emoji: string) => {
-      sendEvent({ type: 'message:react', messageId, emoji });
+      if (!session) return;
+      void reactFirestoreMessage(session.roomCode, messageId, emoji, session.memberId).catch(
+        (err: Error) => {
+          setSocketError(err.message || 'Tepki eklenemedi.');
+        },
+      );
     },
-    [sendEvent],
+    [session],
   );
 
   const pinMessage = useCallback(
     (messageId: string) => {
-      sendEvent({ type: 'message:pin', messageId });
+      if (!session) return;
+      void pinFirestoreMessage(session.roomCode, messageId).catch((err: Error) => {
+        setSocketError(err.message || 'Sabitleme güncellenemedi.');
+      });
     },
-    [sendEvent],
+    [session],
   );
 
   const votePoll = useCallback(
     (messageId: string, optionId: string) => {
-      sendEvent({ type: 'poll:vote', messageId, optionId });
+      if (!session) return;
+      void voteFirestorePoll(session.roomCode, messageId, optionId, session.memberId).catch(
+        (err: Error) => {
+          setSocketError(err.message || 'Oy kaydedilemedi.');
+        },
+      );
     },
-    [sendEvent],
+    [session],
   );
 
   const setTyping = useCallback(
     (channelId: string, isTyping: boolean) => {
-      sendEvent({ type: 'typing:set', channelId, isTyping });
+      if (!session) return;
+      void setFirestoreTyping(session.roomCode, session.memberId, channelId, isTyping);
     },
-    [sendEvent],
+    [session],
   );
 
   const createChannel = useCallback(
     (name: string, topic?: string) => {
-      sendEvent({ type: 'channel:create', name, topic });
+      if (!session) return;
+      void createFirestoreChannel(session.roomCode, name, topic)
+        .then((createdId) => {
+          if (createdId) {
+            setLastOpenedChannelId(createdId);
+          }
+        })
+        .catch((err: Error) => {
+          setSocketError(err.message || 'Kanal oluşturulamadı.');
+        });
     },
-    [sendEvent],
+    [session],
   );
 
   const openDm = useCallback(
     (targetMemberId: string) => {
-      sendEvent({ type: 'dm:open', targetMemberId });
+      if (!session || targetMemberId === session.memberId) return;
+      const target = membersRef.current.find((m) => m.id === targetMemberId);
+      const targetName = target?.name ?? 'Üye';
+      void openFirestoreDm(session.roomCode, session.memberId, targetMemberId, targetName)
+        .then((dmId) => {
+          setLastOpenedChannelId(dmId);
+        })
+        .catch((err: Error) => {
+          setSocketError(err.message || 'Birebir sohbet açılamadı.');
+        });
     },
-    [sendEvent],
+    [session],
   );
 
   const clearSocketError = useCallback(() => setSocketError(null), []);

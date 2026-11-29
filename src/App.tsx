@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChatWorkspace } from './components/ChatWorkspace';
 import { OnboardingView } from './components/OnboardingView';
 import { useChatSocket } from './hooks/useChatSocket';
+import { joinOrReconnectRoom, leaveRoom } from './services/firestoreChat';
 import { normalizeRoomCode } from './shared/chatLogic';
 import { ClientSession } from './shared/types';
-import { buildApiUrl } from './utils/serverConfig';
 
 const TAB_SESSION_KEY = 'altili_tab_session_v1';
 const SAVED_SESSION_KEY = 'altili_last_session_v1';
@@ -41,6 +41,7 @@ export default function App() {
   );
   const [entryError, setEntryError] = useState<string | null>(null);
   const [autostartPending, setAutostartPending] = useState(false);
+  const isLeavingRef = useRef(false);
 
   const params = new URLSearchParams(window.location.search);
   const queryRoom = normalizeRoomCode(params.get('room') ?? '');
@@ -56,6 +57,7 @@ export default function App() {
   }, [darkMode]);
 
   const handleSessionReady = useCallback((nextSession: ClientSession) => {
+    isLeavingRef.current = false;
     setSession(nextSession);
     setSavedSession(nextSession);
     setEntryError(null);
@@ -69,7 +71,12 @@ export default function App() {
 
   const handleInvalidSession = useCallback((reason: string) => {
     setSession(null);
-    setEntryError(reason);
+    if (isLeavingRef.current) {
+      isLeavingRef.current = false;
+      setEntryError(null);
+    } else {
+      setEntryError(reason);
+    }
     try {
       sessionStorage.removeItem(TAB_SESSION_KEY);
     } catch {
@@ -83,16 +90,11 @@ export default function App() {
     setAutostartPending(true);
     const targetCode = queryRoom || 'HALKA6';
     const guestName = `Konuk ${Math.floor(10 + Math.random() * 89)}`;
-    fetch(buildApiUrl(`/api/rooms/${targetCode}/join`), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ displayName: guestName }),
+    joinOrReconnectRoom({
+      roomCode: targetCode,
+      displayName: guestName,
     })
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || 'Odaya otomatik giriş yapılamadı.');
-        }
+      .then((data) => {
         handleSessionReady({
           roomCode: data.roomCode,
           memberId: data.member.id,
@@ -101,7 +103,7 @@ export default function App() {
         });
       })
       .catch((err: Error) => {
-        setEntryError(err.message);
+        setEntryError(err.message || 'Odaya otomatik giriş yapılamadı.');
       })
       .finally(() => {
         setAutostartPending(false);
@@ -129,22 +131,20 @@ export default function App() {
   async function handleLeaveRoom() {
     if (!session) return;
     const current = session;
+    isLeavingRef.current = true;
+    try {
+      await leaveRoom(current.roomCode, current.memberId);
+    } catch {
+      // ignore error on leave
+    }
     setSession(null);
     setSavedSession(null);
+    setEntryError(null);
     try {
       sessionStorage.removeItem(TAB_SESSION_KEY);
       localStorage.removeItem(SAVED_SESSION_KEY);
     } catch {
       // ignore
-    }
-    try {
-      await fetch(buildApiUrl(`/api/rooms/${current.roomCode}/leave`), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ memberId: current.memberId }),
-      });
-    } catch {
-      // ignore network error on leave
     }
   }
 

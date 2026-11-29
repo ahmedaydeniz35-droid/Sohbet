@@ -62,8 +62,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   });
 
   function copyInviteLink() {
-    const url = `${window.location.origin}/?room=${room.code}`;
-    navigator.clipboard?.writeText(url).catch(() => {});
+    const cap = (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+    const isNative = Boolean(cap?.isNativePlatform?.() || window.location.protocol === 'capacitor:');
+    const textToCopy = isNative ? room.code : `${window.location.origin}/?room=${room.code}`;
+    navigator.clipboard?.writeText(textToCopy).catch(() => {});
     setCopiedInvite(true);
     window.setTimeout(() => setCopiedInvite(false), 2000);
   }

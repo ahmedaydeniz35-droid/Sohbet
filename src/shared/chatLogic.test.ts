@@ -12,7 +12,6 @@ import {
   upsertMessage,
   validateDisplayName,
 } from './chatLogic';
-import { buildApiUrl, buildWsUrl, normalizeServerUrl } from '../utils/serverConfig';
 import { MAX_ROOM_MEMBERS, Message, PollData, Room } from './types';
 
 function makeRoomWithMembers(count: number): Room {
@@ -174,24 +173,3 @@ test('validation, slugification, and message search work with Turkish characters
   assert.equal(found.length, 1);
   assert.equal(found[0].id, '1');
 });
-
-test('serverConfig normalizes remote HTTPS and LAN HTTP URLs for APK and web', () => {
-  assert.equal(normalizeServerUrl('sohbet.onrender.com/'), 'https://sohbet.onrender.com');
-  assert.equal(normalizeServerUrl('192.168.1.25:3000/'), 'http://192.168.1.25:3000');
-  assert.equal(normalizeServerUrl('https://chat.example.com///'), 'https://chat.example.com');
-
-  assert.equal(buildApiUrl('/api/rooms', ''), '/api/rooms');
-  assert.equal(
-    buildApiUrl('/api/rooms', 'https://sohbet.onrender.com/'),
-    'https://sohbet.onrender.com/api/rooms',
-  );
-  assert.equal(
-    buildWsUrl('/ws', 'https://sohbet.onrender.com'),
-    'wss://sohbet.onrender.com/ws',
-  );
-  assert.equal(
-    buildWsUrl('/ws', 'http://192.168.1.25:3000'),
-    'ws://192.168.1.25:3000/ws',
-  );
-});
-

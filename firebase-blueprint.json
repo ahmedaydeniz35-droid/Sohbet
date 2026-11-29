@@ -1,0 +1,317 @@
+{
+  "entities": {
+    "Room": {
+      "title": "Room",
+      "description": "A private 6-person chat room identified by a short room code.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 8,
+          "pattern": "^[A-Z0-9]{4,8}$",
+          "description": "Unique uppercase alphanumeric room code."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 36,
+          "description": "Display name of the 6-person room."
+        },
+        "maxMembers": {
+          "type": "integer",
+          "description": "Fixed room capacity (6)."
+        },
+        "memberCount": {
+          "type": "integer",
+          "description": "Current number of seated members (0..6)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["code", "name", "maxMembers", "memberCount", "createdAt", "updatedAt"]
+    },
+    "Seat": {
+      "title": "Seat",
+      "description": "Atomic seat lock (1..6) enforcing the 6-person cap inside a room.",
+      "type": "object",
+      "properties": {
+        "seat": {
+          "type": "integer",
+          "description": "Seat number from 1 to 6."
+        },
+        "memberId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the member occupying this seat."
+        },
+        "claimedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when seat was claimed."
+        }
+      },
+      "required": ["seat", "memberId", "claimedAt"]
+    },
+    "Member": {
+      "title": "Member",
+      "description": "A participant occupying one of the 6 seats in a room.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique member identifier."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "description": "Member display name."
+        },
+        "color": {
+          "type": "string",
+          "enum": ["indigo", "emerald", "amber", "rose", "sky", "violet"],
+          "description": "Avatar badge color."
+        },
+        "seat": {
+          "type": "integer",
+          "description": "Assigned seat number (1..6)."
+        },
+        "online": {
+          "type": "boolean",
+          "description": "Whether the member is currently active."
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when member joined."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile or presence update."
+        }
+      },
+      "required": ["id", "name", "color", "seat", "online", "joinedAt", "updatedAt"]
+    },
+    "Channel": {
+      "title": "Channel",
+      "description": "A group channel or 1:1 DM thread inside a room.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique channel identifier."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "description": "Channel display name."
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Optional channel topic (empty string if unset)."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["channel", "dm"],
+          "description": "Channel type."
+        },
+        "dmParticipants": {
+          "type": "array",
+          "description": "Two member IDs for DM threads, or empty array for public channels."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["id", "name", "topic", "type", "dmParticipants", "createdAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A chat message or poll sent in a channel.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique message identifier."
+        },
+        "channelId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent channel ID."
+        },
+        "senderId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Author member ID."
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "description": "Author display name snapshot."
+        },
+        "senderColor": {
+          "type": "string",
+          "enum": ["indigo", "emerald", "amber", "rose", "sky", "violet"],
+          "description": "Author avatar color snapshot."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000,
+          "description": "Message body text."
+        },
+        "replyToId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "description": "Replied message ID or empty string."
+        },
+        "edited": {
+          "type": "boolean",
+          "description": "Whether the message content has been edited."
+        },
+        "deleted": {
+          "type": "boolean",
+          "description": "Whether the message was soft-deleted."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Whether the message is pinned in the channel."
+        },
+        "reactions": {
+          "type": "object",
+          "description": "Map from reaction emoji to list of voter member IDs (max 6)."
+        },
+        "hasPoll": {
+          "type": "boolean",
+          "description": "Whether this message includes a poll."
+        },
+        "pollQuestion": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 140,
+          "description": "Poll question text or empty string."
+        },
+        "pollOptions": {
+          "type": "array",
+          "description": "Up to 6 poll option objects with id, label, and voterIds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "channelId",
+        "senderId",
+        "senderName",
+        "senderColor",
+        "content",
+        "replyToId",
+        "edited",
+        "deleted",
+        "pinned",
+        "reactions",
+        "hasPoll",
+        "pollQuestion",
+        "pollOptions",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TypingStatus": {
+      "title": "TypingStatus",
+      "description": "Per-member live typing indicator inside a room.",
+      "type": "object",
+      "properties": {
+        "memberId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Member ID."
+        },
+        "channelId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "description": "Active typing channel ID or empty string."
+        },
+        "isTyping": {
+          "type": "boolean",
+          "description": "Whether the member is currently typing."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of typing state."
+        }
+      },
+      "required": ["memberId", "channelId", "isTyping", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/rooms/{roomCode}": {
+      "schema": { "$ref": "#/entities/Room" },
+      "description": "Private 6-seat rooms keyed by room code."
+    },
+    "/rooms/{roomCode}/seats/{seatId}": {
+      "schema": { "$ref": "#/entities/Seat" },
+      "description": "Seat occupancy locks ('1'..'6') enforcing the 6-member limit."
+    },
+    "/rooms/{roomCode}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/Member" },
+      "description": "Room participants occupying seats 1..6."
+    },
+    "/rooms/{roomCode}/channels/{channelId}": {
+      "schema": { "$ref": "#/entities/Channel" },
+      "description": "Group channels and DM threads inside a room."
+    },
+    "/rooms/{roomCode}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Messages and polls inside a room."
+    },
+    "/rooms/{roomCode}/typing/{memberId}": {
+      "schema": { "$ref": "#/entities/TypingStatus" },
+      "description": "Ephemeral typing state per room member."
+    }
+  }
+}
