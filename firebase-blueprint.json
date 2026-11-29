@@ -242,6 +242,47 @@
           "type": "integer",
           "description": "Voice clip duration in seconds (0..120)."
         },
+        "hasAttachment": {
+          "type": "boolean",
+          "description": "Optional flag indicating whether the message carries a file/media attachment."
+        },
+        "attachmentFileId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "description": "Chunked file document ID in /files or empty string if inline/none."
+        },
+        "attachmentName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160,
+          "description": "Original attachment file name or empty string."
+        },
+        "attachmentMime": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "MIME type of the attachment or empty string."
+        },
+        "attachmentCategory": {
+          "type": "string",
+          "enum": ["", "image", "video", "audio", "pdf", "apk", "file"],
+          "description": "Normalized attachment category."
+        },
+        "attachmentSize": {
+          "type": "integer",
+          "description": "Attachment byte size (0..20971520)."
+        },
+        "attachmentChunkCount": {
+          "type": "integer",
+          "description": "Number of chunks stored in /files/{fileId}/chunks (0 if inline/none, max 64)."
+        },
+        "attachmentInlineData": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500000,
+          "description": "Inline base64 data URL for small media/files or empty string when chunked."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -274,6 +315,82 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "FileMeta": {
+      "title": "FileMeta",
+      "description": "Metadata header for a chunked file attachment stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique file identifier."
+        },
+        "senderId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Uploader member ID."
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Original file name."
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Attachment MIME type."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["image", "video", "audio", "pdf", "apk", "file"],
+          "description": "Normalized attachment category."
+        },
+        "byteSize": {
+          "type": "integer",
+          "description": "Total raw file size in bytes (1..20971520)."
+        },
+        "totalChunks": {
+          "type": "integer",
+          "description": "Total chunk document count (1..64)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server upload timestamp."
+        }
+      },
+      "required": ["id", "senderId", "fileName", "mimeType", "category", "byteSize", "totalChunks", "createdAt"]
+    },
+    "FileChunk": {
+      "title": "FileChunk",
+      "description": "Single base64-encoded slice of a chunked attachment (max 500,000 chars).",
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer",
+          "description": "Zero-based chunk sequence index (0..63)."
+        },
+        "data": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500000,
+          "pattern": "^[A-Za-z0-9+/=]+$",
+          "description": "Base64-encoded slice of the binary file."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server upload timestamp."
+        }
+      },
+      "required": ["index", "data", "createdAt"]
     },
     "TypingStatus": {
       "title": "TypingStatus",
@@ -325,7 +442,15 @@
     },
     "/rooms/{roomCode}/messages/{messageId}": {
       "schema": { "$ref": "#/entities/Message" },
-      "description": "Messages and polls inside a room."
+      "description": "Messages, polls, voice notes, and file attachments inside a room."
+    },
+    "/rooms/{roomCode}/files/{fileId}": {
+      "schema": { "$ref": "#/entities/FileMeta" },
+      "description": "Metadata headers for chunked file attachments."
+    },
+    "/rooms/{roomCode}/files/{fileId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/FileChunk" },
+      "description": "Ordered base64 payload chunks for uploaded files."
     },
     "/rooms/{roomCode}/typing/{memberId}": {
       "schema": { "$ref": "#/entities/TypingStatus" },

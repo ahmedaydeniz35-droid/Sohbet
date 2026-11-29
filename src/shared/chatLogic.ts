@@ -1,4 +1,5 @@
 import {
+  AttachmentCategory,
   AVATAR_COLORS,
   AvatarColor,
   Channel,
@@ -8,6 +9,10 @@ import {
   PollData,
   Room,
 } from './types';
+
+export const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024; // 20 MB
+export const ATTACHMENT_CHUNK_RAW_BYTES = 360_000; // 480,000 base64 chars (< 500,000 Firestore limit)
+export const MAX_ATTACHMENT_CHUNKS = 64;
 
 export function normalizeRoomCode(raw: string): string {
   return raw
@@ -223,8 +228,125 @@ export function filterMessages(
     const senderMatch = m.senderName.toLocaleLowerCase('tr-TR').includes(q);
     const pollMatch = m.poll?.question.toLocaleLowerCase('tr-TR').includes(q) ?? false;
     const audioMatch = Boolean(m.audio) && 'sesli mesaj'.includes(q);
-    return textMatch || senderMatch || pollMatch || audioMatch;
+    const attachmentMatch = m.attachment
+      ? m.attachment.name.toLocaleLowerCase('tr-TR').includes(q) ||
+        getAttachmentCategoryLabel(m.attachment.category).toLocaleLowerCase('tr-TR').includes(q)
+      : false;
+    return textMatch || senderMatch || pollMatch || audioMatch || attachmentMatch;
   });
+}
+
+export function normalizeMimeType(rawMime: string): string {
+  const clean = rawMime.split(';')[0].trim().toLowerCase();
+  if (/^[a-z0-9.+_-]+\/[a-z0-9.+_-]+$/.test(clean)) {
+    return clean.slice(0, 120);
+  }
+  return 'application/octet-stream';
+}
+
+export function classifyAttachmentFile(
+  fileName: string,
+  rawMime: string,
+): { category: AttachmentCategory; mimeType: string } {
+  const ext = fileName.split('.').pop()?.trim().toLowerCase() ?? '';
+  const mime = normalizeMimeType(rawMime);
+
+  if (ext === 'apk' || mime === 'application/vnd.android.package-archive') {
+    return { category: 'apk', mimeType: 'application/vnd.android.package-archive' };
+  }
+  if (ext === 'pdf' || mime === 'application/pdf') {
+    return { category: 'pdf', mimeType: 'application/pdf' };
+  }
+  if (
+    mime.startsWith('image/') ||
+    ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'svg'].includes(ext)
+  ) {
+    const fallbackMime =
+      mime.startsWith('image/')
+        ? mime
+        : ext === 'png'
+          ? 'image/png'
+          : ext === 'webp'
+            ? 'image/webp'
+            : ext === 'gif'
+              ? 'image/gif'
+              : ext === 'svg'
+                ? 'image/svg+xml'
+                : 'image/jpeg';
+    return { category: 'image', mimeType: fallbackMime };
+  }
+  if (
+    mime.startsWith('video/') ||
+    ['mp4', 'webm', 'mov', 'm4v', '3gp', 'mkv', 'avi'].includes(ext)
+  ) {
+    const fallbackMime =
+      mime.startsWith('video/')
+        ? mime
+        : ext === 'webm'
+          ? 'video/webm'
+          : ext === 'mov'
+            ? 'video/quicktime'
+            : 'video/mp4';
+    return { category: 'video', mimeType: fallbackMime };
+  }
+  if (
+    mime.startsWith('audio/') ||
+    ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus'].includes(ext)
+  ) {
+    const fallbackMime =
+      mime.startsWith('audio/')
+        ? mime
+        : ext === 'mp3'
+          ? 'audio/mpeg'
+          : ext === 'wav'
+            ? 'audio/wav'
+            : ext === 'ogg' || ext === 'opus'
+              ? 'audio/ogg'
+              : ext === 'aac'
+                ? 'audio/aac'
+                : 'audio/mp4';
+    return { category: 'audio', mimeType: fallbackMime };
+  }
+  return { category: 'file', mimeType: mime };
+}
+
+export function getAttachmentCategoryLabel(category: AttachmentCategory): string {
+  switch (category) {
+    case 'image':
+      return 'Fotoğraf';
+    case 'video':
+      return 'Video';
+    case 'audio':
+      return 'Ses Dosyası';
+    case 'pdf':
+      return 'PDF Belgesi';
+    case 'apk':
+      return 'Android APK';
+    case 'file':
+      return 'Dosya';
+  }
+}
+
+export function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  if (bytes < 1024) return `${Math.round(bytes)} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function sanitizeAttachmentName(rawName: string): string {
+  const cleaned = rawName.trim().replace(/[\r\n\t]+/g, ' ');
+  return (cleaned || 'dosya').slice(0, 160);
+}
+
+export function normalizeInlineDataUrl(rawDataUrl: string, fallbackMime: string): string {
+  const match = /^data:([a-zA-Z0-9.+_-]+\/[a-zA-Z0-9.+_-]+)(?:;[^,]*)?;base64,([A-Za-z0-9+/=]+)$/.exec(
+    rawDataUrl.trim(),
+  );
+  if (!match) return '';
+  const mime = normalizeMimeType(match[1] || fallbackMime);
+  const base64 = match[2];
+  return `data:${mime};base64,${base64}`;
 }
 
 export function normalizeAudioDataUrl(rawDataUrl: string): string {

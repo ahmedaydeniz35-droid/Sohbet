@@ -2,7 +2,15 @@ import React, { useRef, useState } from 'react';
 import {
   Check,
   Download,
+  ExternalLink,
+  Eye,
+  File as FileIcon,
+  FileAudio,
+  FileText,
+  Film,
+  Image as ImageIcon,
   Mic,
+  Package,
   Pause,
   Pencil,
   Pin,
@@ -12,9 +20,15 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { formatDurationSec, getInitials } from '../shared/chatLogic';
+import {
+  formatDurationSec,
+  formatFileSize,
+  getAttachmentCategoryLabel,
+  getInitials,
+} from '../shared/chatLogic';
 import { MAX_ROOM_MEMBERS, Message, REACTION_EMOJIS } from '../shared/types';
 import { AVATAR_STYLE, formatTime } from '../utils/avatar';
+import { getCachedAttachmentUrl, triggerFileDownload } from '../utils/fileHelpers';
 
 interface MessageItemProps {
   message: Message;
@@ -26,6 +40,12 @@ interface MessageItemProps {
   onReact: (messageId: string, emoji: string) => void;
   onPin: (messageId: string) => void;
   onVotePoll: (messageId: string, optionId: string) => void;
+  onLoadAttachmentUrl: (params: {
+    fileId: string;
+    chunkCount: number;
+    mimeType: string;
+    onProgress?: (pct: number) => void;
+  }) => Promise<string>;
 }
 
 export const MessageItem: React.FC<MessageItemProps> = ({
@@ -38,6 +58,7 @@ export const MessageItem: React.FC<MessageItemProps> = ({
   onReact,
   onPin,
   onVotePoll,
+  onLoadAttachmentUrl,
 }) => {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.content);
@@ -46,6 +67,23 @@ export const MessageItem: React.FC<MessageItemProps> = ({
   const [audioCurrentSec, setAudioCurrentSec] = useState(0);
   const [audioTotalSec, setAudioTotalSec] = useState(message.audio?.durationSec ?? 0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const [resolvedAttachmentUrl, setResolvedAttachmentUrl] = useState<string | null>(() => {
+    if (!message.attachment) return null;
+    if (message.attachment.inlineDataUrl) return message.attachment.inlineDataUrl;
+    if (message.attachment.fileId) {
+      return getCachedAttachmentUrl(message.attachment.fileId);
+    }
+    return null;
+  });
+  const [loadingPct, setLoadingPct] = useState<number | null>(null);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
+  const [attAudioPlaying, setAttAudioPlaying] = useState(false);
+  const [attAudioSec, setAttAudioSec] = useState(0);
+  const [attAudioTotalSec, setAttAudioTotalSec] = useState(0);
+  const attAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const isOwn = message.senderId === currentMemberId;
   const avatar = AVATAR_STYLE[message.senderColor] ?? AVATAR_STYLE.indigo;
@@ -84,6 +122,68 @@ export const MessageItem: React.FC<MessageItemProps> = ({
     if (!trimmed) return;
     onEdit(message.id, trimmed);
     setEditing(false);
+  }
+
+  async function ensureAttachmentUrl(): Promise<string | null> {
+    const att = message.attachment;
+    if (!att) return null;
+    if (resolvedAttachmentUrl) return resolvedAttachmentUrl;
+    if (att.inlineDataUrl) {
+      setResolvedAttachmentUrl(att.inlineDataUrl);
+      return att.inlineDataUrl;
+    }
+    if (!att.fileId || att.chunkCount <= 0) {
+      setAttachmentError('Dosya içeriği bulunamadı.');
+      return null;
+    }
+
+    setAttachmentError(null);
+    setLoadingPct(0);
+    try {
+      const url = await onLoadAttachmentUrl({
+        fileId: att.fileId,
+        chunkCount: att.chunkCount,
+        mimeType: att.mimeType,
+        onProgress: (pct) => setLoadingPct(pct),
+      });
+      setResolvedAttachmentUrl(url);
+      return url;
+    } catch (err) {
+      setAttachmentError(err instanceof Error ? err.message : 'Dosya yüklenemedi.');
+      return null;
+    } finally {
+      setLoadingPct(null);
+    }
+  }
+
+  async function handleDownloadAttachment() {
+    const att = message.attachment;
+    if (!att) return;
+    const url = await ensureAttachmentUrl();
+    if (url) {
+      triggerFileDownload(url, att.name);
+    }
+  }
+
+  async function handleToggleAttachmentAudio() {
+    const url = await ensureAttachmentUrl();
+    if (!url) return;
+    const el = attAudioRef.current;
+    if (!el) return;
+    if (el.src !== url) {
+      el.src = url;
+    }
+    if (attAudioPlaying) {
+      el.pause();
+      setAttAudioPlaying(false);
+      return;
+    }
+    try {
+      await el.play();
+      setAttAudioPlaying(true);
+    } catch {
+      setAttAudioPlaying(false);
+    }
   }
 
   return (
@@ -197,7 +297,9 @@ export const MessageItem: React.FC<MessageItemProps> = ({
                   : replyTarget.content ||
                     (replyTarget.audio
                       ? `Sesli mesaj (${formatDurationSec(replyTarget.audio.durationSec)})`
-                      : '')}
+                      : replyTarget.attachment
+                        ? `${getAttachmentCategoryLabel(replyTarget.attachment.category)}: ${replyTarget.attachment.name}`
+                        : '')}
               </span>
             </div>
           )}
@@ -344,6 +446,410 @@ export const MessageItem: React.FC<MessageItemProps> = ({
               >
                 <Download className="w-3.5 h-3.5" />
               </a>
+            </div>
+          )}
+
+          {/* Multi-Type File & Media Attachment Card */}
+          {message.attachment && !message.deleted && (
+            <div
+              data-testid={`attachment-card-${message.id}`}
+              className="mt-2 max-w-md"
+            >
+              {message.attachment.category === 'image' && (
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 overflow-hidden">
+                  {resolvedAttachmentUrl ? (
+                    <button
+                      type="button"
+                      onClick={() => setLightboxOpen(true)}
+                      aria-label={`${message.attachment.name} fotoğrafını büyüt`}
+                      className="flex items-center justify-center w-full bg-slate-100/80 dark:bg-slate-900/80 cursor-zoom-in p-1"
+                    >
+                      <img
+                        src={resolvedAttachmentUrl}
+                        alt={message.attachment.name}
+                        className="max-w-full max-h-72 w-auto h-auto rounded-lg object-contain"
+                      />
+                    </button>
+                  ) : (
+                    <div className="p-4 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <ImageIcon className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                        <span className="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">
+                          {message.attachment.name}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void ensureAttachmentUrl()}
+                        disabled={loadingPct !== null}
+                        className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium shrink-0 cursor-pointer"
+                      >
+                        {loadingPct !== null ? `%${loadingPct}` : 'Fotoğrafı Aç'}
+                      </button>
+                    </div>
+                  )}
+                  <div className="px-3 py-2 border-t border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between gap-3 text-xs">
+                    <div className="min-w-0 truncate text-slate-600 dark:text-slate-300">
+                      <span className="font-medium">{message.attachment.name}</span>{' '}
+                      <span className="font-mono tabular-nums text-slate-400">
+                        · {formatFileSize(message.attachment.sizeBytes)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleDownloadAttachment()}
+                      aria-label={`${message.attachment.name} dosyasını indir`}
+                      className="text-indigo-600 dark:text-indigo-400 hover:underline font-medium inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>İndir</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {message.attachment.category === 'video' && (
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/50 overflow-hidden">
+                  {resolvedAttachmentUrl ? (
+                    <video
+                      controls
+                      playsInline
+                      preload="metadata"
+                      src={resolvedAttachmentUrl}
+                      className="w-full max-h-72 bg-black"
+                    />
+                  ) : (
+                    <div className="p-3.5 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-lg bg-sky-50 dark:bg-sky-950/50 border border-sky-200/70 dark:border-sky-800 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0">
+                          <Film className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                            {message.attachment.name}
+                          </p>
+                          <p className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                            Video · {formatFileSize(message.attachment.sizeBytes)}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void ensureAttachmentUrl()}
+                        disabled={loadingPct !== null}
+                        className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                        <span>{loadingPct !== null ? `%${loadingPct}` : 'Oynat'}</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {loadingPct !== null && (
+                    <div className="px-3 pb-2">
+                      <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                        <div
+                          className="h-full bg-indigo-600 dark:bg-indigo-400 transition-[width] duration-150"
+                          style={{ width: `${loadingPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="px-3 py-2 border-t border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between gap-3 text-xs">
+                    <span className="truncate text-slate-600 dark:text-slate-300 font-medium">
+                      {message.attachment.name}{' '}
+                      <span className="font-mono tabular-nums text-slate-400 font-normal">
+                        · {formatFileSize(message.attachment.sizeBytes)}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleDownloadAttachment()}
+                      aria-label={`${message.attachment.name} videosunu indir`}
+                      className="text-indigo-600 dark:text-indigo-400 hover:underline font-medium inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>İndir</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {message.attachment.category === 'audio' && (
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/60 px-3 py-2.5">
+                  <audio
+                    ref={attAudioRef}
+                    src={resolvedAttachmentUrl ?? undefined}
+                    preload="metadata"
+                    onLoadedMetadata={(e) => {
+                      const dur = e.currentTarget.duration;
+                      if (Number.isFinite(dur) && dur > 0) {
+                        setAttAudioTotalSec(Math.round(dur));
+                      }
+                    }}
+                    onTimeUpdate={(e) => setAttAudioSec(e.currentTarget.currentTime)}
+                    onEnded={() => {
+                      setAttAudioPlaying(false);
+                      setAttAudioSec(0);
+                    }}
+                    onPause={() => setAttAudioPlaying(false)}
+                  />
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleAttachmentAudio()}
+                      disabled={loadingPct !== null}
+                      aria-label={attAudioPlaying ? 'Ses dosyasını duraklat' : 'Ses dosyasını oynat'}
+                      className="w-9 h-9 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                    >
+                      {loadingPct !== null ? (
+                        <span className="text-[10px] font-mono tabular-nums">%{loadingPct}</span>
+                      ) : attAudioPlaying ? (
+                        <Pause className="w-4 h-4" />
+                      ) : (
+                        <Play className="w-4 h-4 ml-0.5" />
+                      )}
+                    </button>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">
+                          <FileAudio className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <span className="truncate">{message.attachment.name}</span>
+                        </span>
+                        <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
+                          {attAudioTotalSec > 0
+                            ? `${formatDurationSec(attAudioSec)} / ${formatDurationSec(attAudioTotalSec)}`
+                            : formatFileSize(message.attachment.sizeBytes)}
+                        </span>
+                      </div>
+                      <div
+                        role="progressbar"
+                        aria-label="Ses dosyası ilerlemesi"
+                        aria-valuemin={0}
+                        aria-valuemax={Math.max(1, attAudioTotalSec)}
+                        aria-valuenow={Math.round(attAudioSec)}
+                        onClick={(e) => {
+                          const el = attAudioRef.current;
+                          if (!el || !Number.isFinite(el.duration) || el.duration <= 0) return;
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                          el.currentTime = ratio * el.duration;
+                          setAttAudioSec(el.currentTime);
+                        }}
+                        className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden cursor-pointer"
+                      >
+                        <div
+                          className="h-full rounded-full bg-indigo-600 dark:bg-indigo-400 transition-[width] duration-150"
+                          style={{
+                            width: `${
+                              attAudioTotalSec > 0
+                                ? Math.min(100, Math.round((attAudioSec / attAudioTotalSec) * 100))
+                                : 0
+                            }%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => void handleDownloadAttachment()}
+                      aria-label={`${message.attachment.name} ses dosyasını indir`}
+                      title="Ses dosyasını indir"
+                      className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {(message.attachment.category === 'pdf' ||
+                message.attachment.category === 'apk' ||
+                message.attachment.category === 'file') && (
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/50 p-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className={`w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 ${
+                          message.attachment.category === 'pdf'
+                            ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-200/80 dark:border-rose-800 text-rose-600 dark:text-rose-400'
+                            : message.attachment.category === 'apk'
+                              ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200/80 dark:border-amber-800 text-amber-600 dark:text-amber-400'
+                              : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {message.attachment.category === 'pdf' ? (
+                          <FileText className="w-5 h-5" />
+                        ) : message.attachment.category === 'apk' ? (
+                          <Package className="w-5 h-5" />
+                        ) : (
+                          <FileIcon className="w-5 h-5" />
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                          {message.attachment.name}
+                        </p>
+                        <p className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 truncate">
+                          {getAttachmentCategoryLabel(message.attachment.category)} ·{' '}
+                          {formatFileSize(message.attachment.sizeBytes)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-end gap-1.5 shrink-0">
+                      {message.attachment.category === 'pdf' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const url = await ensureAttachmentUrl();
+                            if (url) setPdfPreviewOpen(true);
+                          }}
+                          disabled={loadingPct !== null}
+                          aria-label={`${message.attachment.name} PDF dosyasını önizle`}
+                          className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Önizle</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => void handleDownloadAttachment()}
+                        disabled={loadingPct !== null}
+                        aria-label={`${message.attachment.name} dosyasını indir`}
+                        className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>
+                          {loadingPct !== null
+                            ? `%${loadingPct}`
+                            : message.attachment.category === 'apk'
+                              ? 'APK İndir'
+                              : 'İndir'}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {loadingPct !== null && (
+                    <div className="mt-2.5 h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                      <div
+                        className="h-full bg-indigo-600 dark:bg-indigo-400 transition-[width] duration-150"
+                        style={{ width: `${loadingPct}%` }}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {attachmentError && (
+                <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{attachmentError}</p>
+              )}
+            </div>
+          )}
+
+          {/* Photo Lightbox Modal */}
+          {lightboxOpen && message.attachment?.category === 'image' && resolvedAttachmentUrl && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={message.attachment.name}
+              onClick={() => setLightboxOpen(false)}
+              className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex flex-col items-center justify-center p-4"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="max-w-4xl w-full flex items-center justify-between gap-4 mb-3 text-white"
+              >
+                <span className="text-sm font-medium truncate">{message.attachment.name}</span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => void handleDownloadAttachment()}
+                    className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>İndir</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxOpen(false)}
+                    aria-label="Fotoğraf önizlemeyi kapat"
+                    className="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+              <img
+                src={resolvedAttachmentUrl}
+                alt={message.attachment.name}
+                onClick={(e) => e.stopPropagation()}
+                className="max-h-[82vh] max-w-full rounded-xl object-contain"
+              />
+            </div>
+          )}
+
+          {/* PDF Preview Modal */}
+          {pdfPreviewOpen && message.attachment?.category === 'pdf' && resolvedAttachmentUrl && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`${message.attachment.name} PDF önizleme`}
+              onClick={() => setPdfPreviewOpen(false)}
+              className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-4xl h-[85vh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex flex-col overflow-hidden"
+              >
+                <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FileText className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                    <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                      {message.attachment.name}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <a
+                      href={resolvedAttachmentUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Yeni Sekmede Aç</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => void handleDownloadAttachment()}
+                      className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>İndir</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPdfPreviewOpen(false)}
+                      aria-label="PDF önizlemeyi kapat"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+                <iframe
+                  src={resolvedAttachmentUrl}
+                  title={message.attachment.name}
+                  className="flex-1 w-full bg-slate-100 dark:bg-slate-950"
+                />
+              </div>
             </div>
           )}
 

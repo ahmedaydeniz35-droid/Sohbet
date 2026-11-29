@@ -142,6 +142,104 @@ service cloud.firestore {
       );
     }
 
+    function isValidFileMeta(data, fileId) {
+      return data.keys().hasAll([
+          'id', 'senderId', 'fileName', 'mimeType', 'category',
+          'byteSize', 'totalChunks', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'senderId', 'fileName', 'mimeType', 'category',
+          'byteSize', 'totalChunks', 'createdAt'
+        ])
+        && data.id == fileId
+        && isValidId(data.id) && data.id.size() >= 4
+        && isValidMemberId(data.senderId)
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160
+        && data.mimeType is string && data.mimeType.size() >= 3 && data.mimeType.size() <= 120
+        && data.category in ['image', 'video', 'audio', 'pdf', 'apk', 'file']
+        && data.byteSize is int && data.byteSize >= 1 && data.byteSize <= 20971520
+        && data.totalChunks is int && data.totalChunks >= 1 && data.totalChunks <= 64
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFileChunk(data, chunkId) {
+      return isValidId(chunkId)
+        && data.keys().hasAll(['index', 'data', 'createdAt'])
+        && data.keys().hasOnly(['index', 'data', 'createdAt'])
+        && data.index is int && data.index >= 0 && data.index <= 63
+        && string(data.index) == chunkId
+        && data.data is string && data.data.size() >= 1 && data.data.size() <= 500000
+        && data.data.matches('^[A-Za-z0-9+/=]+$')
+        && data.createdAt is timestamp;
+    }
+
+    function hasValidAttachmentFields(data) {
+      return !('hasAttachment' in data)
+        || (
+          data.keys().hasAll([
+            'hasAttachment', 'attachmentFileId', 'attachmentName',
+            'attachmentMime', 'attachmentCategory', 'attachmentSize',
+            'attachmentChunkCount', 'attachmentInlineData'
+          ])
+          && data.hasAttachment is bool
+          && data.attachmentFileId is string && data.attachmentFileId.size() <= 64
+          && data.attachmentName is string && data.attachmentName.size() <= 160
+          && data.attachmentMime is string && data.attachmentMime.size() <= 120
+          && data.attachmentCategory in ['', 'image', 'video', 'audio', 'pdf', 'apk', 'file']
+          && data.attachmentSize is int && data.attachmentSize >= 0 && data.attachmentSize <= 20971520
+          && data.attachmentChunkCount is int && data.attachmentChunkCount >= 0 && data.attachmentChunkCount <= 64
+          && data.attachmentInlineData is string && data.attachmentInlineData.size() <= 500000
+          && (
+            (
+              !data.hasAttachment
+              && data.attachmentFileId == ''
+              && data.attachmentName == ''
+              && data.attachmentMime == ''
+              && data.attachmentCategory == ''
+              && data.attachmentSize == 0
+              && data.attachmentChunkCount == 0
+              && data.attachmentInlineData == ''
+            )
+            || (
+              data.hasAttachment
+              && data.attachmentName.size() >= 1
+              && data.attachmentMime.size() >= 3
+              && data.attachmentCategory in ['image', 'video', 'audio', 'pdf', 'apk', 'file']
+              && data.attachmentSize >= 1
+              && (
+                (
+                  data.attachmentChunkCount == 0
+                  && data.attachmentFileId == ''
+                  && data.attachmentInlineData.size() >= 10
+                  && data.attachmentInlineData.matches('^data:[a-zA-Z0-9.+_-]+\\/[a-zA-Z0-9.+_-]+;base64,[A-Za-z0-9+/=]+$')
+                )
+                || (
+                  data.attachmentChunkCount >= 1
+                  && isValidId(data.attachmentFileId) && data.attachmentFileId.size() >= 4
+                  && data.attachmentInlineData == ''
+                )
+              )
+            )
+          )
+        );
+    }
+
+    function attachmentUnchanged(incomingData, existingData) {
+      return (!('hasAttachment' in existingData) && !('hasAttachment' in incomingData))
+        || (
+          ('hasAttachment' in existingData)
+          && ('hasAttachment' in incomingData)
+          && incomingData.hasAttachment == existingData.hasAttachment
+          && incomingData.attachmentFileId == existingData.attachmentFileId
+          && incomingData.attachmentName == existingData.attachmentName
+          && incomingData.attachmentMime == existingData.attachmentMime
+          && incomingData.attachmentCategory == existingData.attachmentCategory
+          && incomingData.attachmentSize == existingData.attachmentSize
+          && incomingData.attachmentChunkCount == existingData.attachmentChunkCount
+          && incomingData.attachmentInlineData == existingData.attachmentInlineData
+        );
+    }
+
     function isValidMessage(data, messageId) {
       return data.keys().hasAll([
           'id', 'channelId', 'senderId', 'senderName', 'senderColor',
@@ -155,6 +253,9 @@ service cloud.firestore {
           'content', 'replyToId', 'edited', 'deleted', 'pinned',
           'reactions', 'hasPoll', 'pollQuestion', 'pollOptions',
           'hasAudio', 'audioData', 'audioDuration',
+          'hasAttachment', 'attachmentFileId', 'attachmentName',
+          'attachmentMime', 'attachmentCategory', 'attachmentSize',
+          'attachmentChunkCount', 'attachmentInlineData',
           'createdAt', 'updatedAt'
         ])
         && data.id == messageId
@@ -185,6 +286,7 @@ service cloud.firestore {
             && data.audioData.matches('^data:audio\\/(webm|ogg|mp4|mpeg|aac|wav|x-m4a);base64,[A-Za-z0-9+/=]+$')
           )
         )
+        && hasValidAttachmentFields(data)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -293,7 +395,17 @@ service cloud.firestore {
           && incoming().pinned == false
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time
-          && (incoming().content.size() > 0 || incoming().hasPoll == true || incoming().hasAudio == true)
+          && (
+            incoming().content.size() > 0
+            || incoming().hasPoll == true
+            || incoming().hasAudio == true
+            || ('hasAttachment' in incoming() && incoming().hasAttachment == true)
+          )
+          && (
+            !('hasAttachment' in incoming())
+            || incoming().attachmentChunkCount == 0
+            || existsAfter(/databases/$(database)/documents/rooms/$(roomCode)/files/$(incoming().attachmentFileId))
+          )
           && roomExistsAfter(roomCode)
           && channelExistsAfter(roomCode, incoming().channelId)
           && memberExistsAfter(roomCode, incoming().senderId);
@@ -322,10 +434,11 @@ service cloud.firestore {
               && incoming().hasAudio == existing().hasAudio
               && incoming().audioData == existing().audioData
               && incoming().audioDuration == existing().audioDuration
+              && attachmentUnchanged(incoming(), existing())
               && incoming().content.size() >= 1
               && incoming().diff(existing()).affectedKeys().hasOnly(['content', 'edited', 'updatedAt'])
             )
-            // Action 2: Soft-delete message (also wipes audio payload)
+            // Action 2: Soft-delete message (also wipes audio and attachment payloads)
             || (
               existing().deleted == false
               && incoming().deleted == true
@@ -334,7 +447,27 @@ service cloud.firestore {
               && incoming().hasAudio == false
               && incoming().audioData == ''
               && incoming().audioDuration == 0
-              && incoming().diff(existing()).affectedKeys().hasOnly(['deleted', 'content', 'pinned', 'hasAudio', 'audioData', 'audioDuration', 'updatedAt'])
+              && (
+                !('hasAttachment' in incoming())
+                || (
+                  incoming().hasAttachment == false
+                  && incoming().attachmentFileId == ''
+                  && incoming().attachmentName == ''
+                  && incoming().attachmentMime == ''
+                  && incoming().attachmentCategory == ''
+                  && incoming().attachmentSize == 0
+                  && incoming().attachmentChunkCount == 0
+                  && incoming().attachmentInlineData == ''
+                )
+              )
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'deleted', 'content', 'pinned',
+                'hasAudio', 'audioData', 'audioDuration',
+                'hasAttachment', 'attachmentFileId', 'attachmentName',
+                'attachmentMime', 'attachmentCategory', 'attachmentSize',
+                'attachmentChunkCount', 'attachmentInlineData',
+                'updatedAt'
+              ])
             )
             // Action 3: Toggle pin on non-deleted message
             || (
@@ -343,6 +476,7 @@ service cloud.firestore {
               && incoming().hasAudio == existing().hasAudio
               && incoming().audioData == existing().audioData
               && incoming().audioDuration == existing().audioDuration
+              && attachmentUnchanged(incoming(), existing())
               && incoming().diff(existing()).affectedKeys().hasOnly(['pinned', 'updatedAt'])
             )
             // Action 4: Toggle reaction emoji on non-deleted message
@@ -352,6 +486,7 @@ service cloud.firestore {
               && incoming().hasAudio == existing().hasAudio
               && incoming().audioData == existing().audioData
               && incoming().audioDuration == existing().audioDuration
+              && attachmentUnchanged(incoming(), existing())
               && incoming().diff(existing()).affectedKeys().hasOnly(['reactions', 'updatedAt'])
             )
             // Action 5: Vote on poll
@@ -362,12 +497,52 @@ service cloud.firestore {
               && incoming().hasAudio == existing().hasAudio
               && incoming().audioData == existing().audioData
               && incoming().audioDuration == existing().audioDuration
+              && attachmentUnchanged(incoming(), existing())
               && incoming().pollOptions.size() == existing().pollOptions.size()
               && incoming().diff(existing()).affectedKeys().hasOnly(['pollOptions', 'updatedAt'])
             )
           );
 
         allow delete: if false;
+      }
+
+      match /files/{fileId} {
+        allow get: if isValidRoomCode(roomCode) && isValidId(fileId) && fileId.size() >= 4;
+        allow list: if false;
+
+        allow create: if isValidRoomCode(roomCode)
+          && isValidId(fileId) && fileId.size() >= 4
+          && isValidFileMeta(incoming(), fileId)
+          && incoming().createdAt == request.time
+          && roomExistsAfter(roomCode)
+          && memberExistsAfter(roomCode, incoming().senderId);
+
+        allow update: if false;
+
+        allow delete: if isValidRoomCode(roomCode)
+          && isValidId(fileId) && fileId.size() >= 4
+          && roomExists(roomCode);
+
+        match /chunks/{chunkId} {
+          allow get: if isValidRoomCode(roomCode) && isValidId(fileId) && fileId.size() >= 4 && isValidId(chunkId);
+          allow list: if false;
+
+          allow create: if isValidRoomCode(roomCode)
+            && isValidId(fileId) && fileId.size() >= 4
+            && isValidId(chunkId)
+            && isValidFileChunk(incoming(), chunkId)
+            && incoming().createdAt == request.time
+            && roomExistsAfter(roomCode)
+            && existsAfter(/databases/$(database)/documents/rooms/$(roomCode)/files/$(fileId))
+            && incoming().index < getAfter(/databases/$(database)/documents/rooms/$(roomCode)/files/$(fileId)).data.totalChunks;
+
+          allow update: if false;
+
+          allow delete: if isValidRoomCode(roomCode)
+            && isValidId(fileId) && fileId.size() >= 4
+            && isValidId(chunkId)
+            && roomExists(roomCode);
+        }
       }
 
       match /typing/{memberId} {

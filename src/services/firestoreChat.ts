@@ -16,15 +16,20 @@ import {
   castPollVote,
   generateRoomCode,
   getDmChannelId,
+  MAX_ATTACHMENT_BYTES,
   normalizeAudioDataUrl,
+  normalizeInlineDataUrl,
+  normalizeMimeType,
   normalizeRoomCode,
   pickMemberColor,
+  sanitizeAttachmentName,
   sanitizeChannelSlug,
   toggleReaction,
   validateDisplayName,
   validateRoomName,
 } from '../shared/chatLogic';
 import {
+  AttachmentCategory,
   AudioData,
   AvatarColor,
   Channel,
@@ -32,9 +37,15 @@ import {
   Member,
   Message,
   PollOption,
+  PreparedAttachmentPayload,
   REACTION_EMOJIS,
   RoomSummary,
 } from '../shared/types';
+import {
+  chunksToBlobUrl,
+  getCachedAttachmentUrl,
+  setCachedAttachmentUrl,
+} from '../utils/fileHelpers';
 
 export const DEMO_ROOM_CODE = 'HALKA6';
 
@@ -103,6 +114,7 @@ export function mapMessageDoc(data: Record<string, unknown>): Message {
     : [];
   const hasAudio = Boolean(data.hasAudio);
   const audioData = typeof data.audioData === 'string' ? data.audioData : '';
+  const hasAttachment = Boolean(data.hasAttachment);
   const edited = Boolean(data.edited);
 
   return {
@@ -135,6 +147,23 @@ export function mapMessageDoc(data: Record<string, unknown>): Message {
             durationSec: Math.max(1, Math.min(120, Math.round(Number(data.audioDuration ?? 1)))),
           }
         : undefined,
+    attachment: hasAttachment
+      ? {
+          fileId:
+            typeof data.attachmentFileId === 'string' && data.attachmentFileId
+              ? data.attachmentFileId
+              : undefined,
+          name: String(data.attachmentName ?? 'dosya'),
+          mimeType: String(data.attachmentMime ?? 'application/octet-stream'),
+          category: (data.attachmentCategory as AttachmentCategory) || 'file',
+          sizeBytes: Math.max(0, Number(data.attachmentSize ?? 0)),
+          chunkCount: Math.max(0, Number(data.attachmentChunkCount ?? 0)),
+          inlineDataUrl:
+            typeof data.attachmentInlineData === 'string' && data.attachmentInlineData
+              ? data.attachmentInlineData
+              : undefined,
+        }
+      : undefined,
   };
 }
 
@@ -291,6 +320,14 @@ export async function createRoom(params: {
       hasAudio: false,
       audioData: '',
       audioDuration: 0,
+      hasAttachment: false,
+      attachmentFileId: '',
+      attachmentName: '',
+      attachmentMime: '',
+      attachmentCategory: '',
+      attachmentSize: 0,
+      attachmentChunkCount: 0,
+      attachmentInlineData: '',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -524,6 +561,8 @@ export async function sendFirestoreMessage(params: {
   replyToId?: string;
   poll?: { question: string; options: string[] };
   audio?: AudioData;
+  attachment?: PreparedAttachmentPayload;
+  onUploadProgress?: (pct: number) => void;
 }): Promise<void> {
   const cleanCode = normalizeRoomCode(params.roomCode);
   const path = `rooms/${cleanCode}/messages/${params.id}`;
@@ -557,33 +596,173 @@ export async function sendFirestoreMessage(params: {
     ? Math.max(1, Math.min(120, Math.round(params.audio?.durationSec ?? 1)))
     : 0;
 
-  if (!cleanContent && !hasPoll && !hasAudio) return;
+  const att = params.attachment;
+  const hasAttachment = Boolean(att);
+  let attachmentFileId = '';
+  let attachmentName = '';
+  let attachmentMime = '';
+  let attachmentCategory = '';
+  let attachmentSize = 0;
+  let attachmentChunkCount = 0;
+  let attachmentInlineData = '';
+
+  if (att) {
+    attachmentName = sanitizeAttachmentName(att.name);
+    attachmentMime = normalizeMimeType(att.mimeType);
+    attachmentCategory = att.category;
+    attachmentSize = Math.max(1, Math.min(MAX_ATTACHMENT_BYTES, Math.round(att.sizeBytes)));
+
+    if (att.chunks && att.chunks.length > 0) {
+      if (!att.fileId || att.fileId.length < 4 || att.chunks.length > 64) {
+        throw new RoomBusinessError('Dosya parçaları geçersiz.');
+      }
+      attachmentFileId = att.fileId;
+      attachmentChunkCount = att.chunks.length;
+    } else if (att.inlineDataUrl) {
+      const normalizedInline = normalizeInlineDataUrl(att.inlineDataUrl, attachmentMime);
+      if (!normalizedInline || normalizedInline.length > 500000) {
+        throw new RoomBusinessError('Dosya boyutu veya biçimi desteklenmiyor.');
+      }
+      attachmentInlineData = normalizedInline;
+    } else {
+      throw new RoomBusinessError('Ek dosya içeriği bulunamadı.');
+    }
+  }
+
+  if (!cleanContent && !hasPoll && !hasAudio && !hasAttachment) return;
+
+  const messagePayload = {
+    id: params.id,
+    channelId: params.channelId,
+    senderId: params.senderId,
+    senderName: params.senderName.slice(0, 24),
+    senderColor: params.senderColor,
+    content: cleanContent || cleanQuestion,
+    replyToId: params.replyToId ?? '',
+    edited: false,
+    deleted: false,
+    pinned: false,
+    reactions: {},
+    hasPoll,
+    pollQuestion: cleanQuestion,
+    pollOptions: cleanOptions,
+    hasAudio,
+    audioData: normalizedAudioUrl,
+    audioDuration,
+    hasAttachment,
+    attachmentFileId,
+    attachmentName,
+    attachmentMime,
+    attachmentCategory,
+    attachmentSize,
+    attachmentChunkCount,
+    attachmentInlineData,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
 
   try {
-    await setDoc(doc(db, 'rooms', cleanCode, 'messages', params.id), {
-      id: params.id,
-      channelId: params.channelId,
-      senderId: params.senderId,
-      senderName: params.senderName.slice(0, 24),
-      senderColor: params.senderColor,
-      content: cleanContent || cleanQuestion,
-      replyToId: params.replyToId ?? '',
-      edited: false,
-      deleted: false,
-      pinned: false,
-      reactions: {},
-      hasPoll,
-      pollQuestion: cleanQuestion,
-      pollOptions: cleanOptions,
-      hasAudio,
-      audioData: normalizedAudioUrl,
-      audioDuration,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    if (att?.chunks && att.chunks.length > 0) {
+      const chunks = att.chunks;
+      const BATCH_CHUNK_SIZE = 8;
+      let uploaded = 0;
+
+      for (let start = 0; start < chunks.length; start += BATCH_CHUNK_SIZE) {
+        const batch = writeBatch(db);
+        if (start === 0) {
+          batch.set(doc(db, 'rooms', cleanCode, 'files', attachmentFileId), {
+            id: attachmentFileId,
+            senderId: params.senderId,
+            fileName: attachmentName,
+            mimeType: attachmentMime,
+            category: attachmentCategory,
+            byteSize: attachmentSize,
+            totalChunks: chunks.length,
+            createdAt: serverTimestamp(),
+          });
+        }
+
+        const slice = chunks.slice(start, start + BATCH_CHUNK_SIZE);
+        for (let offset = 0; offset < slice.length; offset += 1) {
+          const chunkIdx = start + offset;
+          batch.set(
+            doc(db, 'rooms', cleanCode, 'files', attachmentFileId, 'chunks', String(chunkIdx)),
+            {
+              index: chunkIdx,
+              data: slice[offset],
+              createdAt: serverTimestamp(),
+            },
+          );
+        }
+
+        const isLastBatch = start + BATCH_CHUNK_SIZE >= chunks.length;
+        if (isLastBatch) {
+          batch.set(doc(db, 'rooms', cleanCode, 'messages', params.id), messagePayload);
+        }
+
+        await batch.commit();
+        uploaded += slice.length;
+        params.onUploadProgress?.(Math.min(100, Math.round((uploaded / chunks.length) * 100)));
+      }
+      return;
+    }
+
+    await setDoc(doc(db, 'rooms', cleanCode, 'messages', params.id), messagePayload);
+    params.onUploadProgress?.(100);
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
+}
+
+export async function downloadFirestoreAttachment(params: {
+  roomCode: string;
+  fileId: string;
+  chunkCount: number;
+  mimeType: string;
+  onProgress?: (pct: number) => void;
+}): Promise<string> {
+  const cached = getCachedAttachmentUrl(params.fileId);
+  if (cached) {
+    params.onProgress?.(100);
+    return cached;
+  }
+
+  const cleanCode = normalizeRoomCode(params.roomCode);
+  const total = Math.max(1, params.chunkCount);
+  const orderedChunks: string[] = new Array<string>(total);
+  let completed = 0;
+
+  const WAVE_SIZE = 4;
+  for (let start = 0; start < total; start += WAVE_SIZE) {
+    const indices = Array.from(
+      { length: Math.min(WAVE_SIZE, total - start) },
+      (_, offset) => start + offset,
+    );
+
+    await Promise.all(
+      indices.map(async (idx) => {
+        const path = `rooms/${cleanCode}/files/${params.fileId}/chunks/${idx}`;
+        try {
+          const snap = await getDoc(
+            doc(db, 'rooms', cleanCode, 'files', params.fileId, 'chunks', String(idx)),
+          );
+          if (!snap.exists()) {
+            throw new RoomBusinessError('Dosya parçası bulunamadı veya silinmiş.');
+          }
+          orderedChunks[idx] = String(snap.data().data ?? '');
+          completed += 1;
+          params.onProgress?.(Math.min(100, Math.round((completed / total) * 100)));
+        } catch (error) {
+          if (error instanceof RoomBusinessError) throw error;
+          handleFirestoreError(error, OperationType.GET, path);
+        }
+      }),
+    );
+  }
+
+  const blobUrl = chunksToBlobUrl(orderedChunks, params.mimeType);
+  setCachedAttachmentUrl(params.fileId, blobUrl);
+  return blobUrl;
 }
 
 export async function editFirestoreMessage(
@@ -614,15 +793,54 @@ export async function deleteFirestoreMessage(
   const cleanCode = normalizeRoomCode(roomCode);
   const path = `rooms/${cleanCode}/messages/${messageId}`;
   try {
-    await updateDoc(doc(db, 'rooms', cleanCode, 'messages', messageId), {
+    const msgRef = doc(db, 'rooms', cleanCode, 'messages', messageId);
+    const snap = await getDoc(msgRef);
+    const prevData = snap.exists() ? snap.data() : null;
+    const prevFileId =
+      prevData && typeof prevData.attachmentFileId === 'string' ? prevData.attachmentFileId : '';
+    const prevChunkCount =
+      prevData && typeof prevData.attachmentChunkCount === 'number'
+        ? prevData.attachmentChunkCount
+        : 0;
+
+    await updateDoc(msgRef, {
       deleted: true,
       pinned: false,
       content: '',
       hasAudio: false,
       audioData: '',
       audioDuration: 0,
+      hasAttachment: false,
+      attachmentFileId: '',
+      attachmentName: '',
+      attachmentMime: '',
+      attachmentCategory: '',
+      attachmentSize: 0,
+      attachmentChunkCount: 0,
+      attachmentInlineData: '',
       updatedAt: serverTimestamp(),
     });
+
+    if (prevFileId && prevChunkCount > 0) {
+      try {
+        const BATCH_LIMIT = 40;
+        for (let start = 0; start < prevChunkCount; start += BATCH_LIMIT) {
+          const batch = writeBatch(db);
+          const end = Math.min(prevChunkCount, start + BATCH_LIMIT);
+          for (let i = start; i < end; i += 1) {
+            batch.delete(
+              doc(db, 'rooms', cleanCode, 'files', prevFileId, 'chunks', String(i)),
+            );
+          }
+          if (end >= prevChunkCount) {
+            batch.delete(doc(db, 'rooms', cleanCode, 'files', prevFileId));
+          }
+          await batch.commit();
+        }
+      } catch {
+        // Best-effort cleanup of orphaned chunks
+      }
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }

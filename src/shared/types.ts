@@ -53,6 +53,30 @@ export interface AudioData {
   durationSec: number;
 }
 
+export type AttachmentCategory = 'image' | 'video' | 'audio' | 'pdf' | 'apk' | 'file';
+
+export interface AttachmentData {
+  fileId?: string;
+  name: string;
+  mimeType: string;
+  category: AttachmentCategory;
+  sizeBytes: number;
+  chunkCount: number;
+  inlineDataUrl?: string;
+}
+
+export interface PreparedAttachmentPayload {
+  fileId: string;
+  name: string;
+  mimeType: string;
+  category: AttachmentCategory;
+  sizeBytes: number;
+  chunkCount: number;
+  inlineDataUrl?: string;
+  chunks?: string[];
+  previewUrl?: string;
+}
+
 export interface Message {
   id: string;
   channelId: string;
@@ -68,6 +92,7 @@ export interface Message {
   reactions: Record<string, string[]>;
   poll?: PollData;
   audio?: AudioData;
+  attachment?: AttachmentData;
 }
 
 export interface Room {
@@ -113,6 +138,7 @@ export type ClientEvent =
       replyToId?: string;
       poll?: { question: string; options: string[] };
       audio?: AudioData;
+      attachment?: AttachmentData;
     }
   | { type: 'message:edit'; messageId: string; content: string }
   | { type: 'message:delete'; messageId: string }

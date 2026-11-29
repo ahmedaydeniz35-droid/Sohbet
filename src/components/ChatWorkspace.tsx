@@ -1,26 +1,41 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
+  File as FileIcon,
+  FileAudio,
+  FileText,
+  Film,
   Hash,
+  Image as ImageIcon,
   Menu,
   MessageSquare,
   Mic,
+  Package,
+  Paperclip,
   Pin,
   Search,
   Send,
   X,
 } from 'lucide-react';
-import { filterMessages, formatDurationSec, normalizeAudioDataUrl } from '../shared/chatLogic';
+import {
+  filterMessages,
+  formatDurationSec,
+  formatFileSize,
+  getAttachmentCategoryLabel,
+  normalizeAudioDataUrl,
+} from '../shared/chatLogic';
 import {
   AudioData,
   Channel,
   ClientSession,
   MAX_ROOM_MEMBERS,
   Message,
+  PreparedAttachmentPayload,
   Room,
 } from '../shared/types';
 import { ConnectionState } from '../hooks/useChatSocket';
 import { formatDayLabel } from '../utils/avatar';
+import { prepareAttachmentFromFile } from '../utils/fileHelpers';
 import { CreateChannelModal } from './CreateChannelModal';
 import { MessageItem } from './MessageItem';
 import { PollModal } from './PollModal';
@@ -42,7 +57,15 @@ interface ChatWorkspaceProps {
     replyToId?: string;
     poll?: { question: string; options: string[] };
     audio?: AudioData;
-  }) => void;
+    attachment?: PreparedAttachmentPayload;
+    onUploadProgress?: (pct: number) => void;
+  }) => Promise<void>;
+  onLoadAttachmentUrl: (params: {
+    fileId: string;
+    chunkCount: number;
+    mimeType: string;
+    onProgress?: (pct: number) => void;
+  }) => Promise<string>;
   onEditMessage: (messageId: string, content: string) => void;
   onDeleteMessage: (messageId: string) => void;
   onReactMessage: (messageId: string, emoji: string) => void;
@@ -65,6 +88,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
   onToggleDarkMode,
   onClearSocketError,
   onSendMessage,
+  onLoadAttachmentUrl,
   onEditMessage,
   onDeleteMessage,
   onReactMessage,
@@ -88,10 +112,17 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSec, setRecordingSec] = useState(0);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const [attachMenuOpen, setAttachMenuOpen] = useState(false);
+  const [pendingAttachment, setPendingAttachment] = useState<PreparedAttachmentPayload | null>(null);
+  const [preparingFile, setPreparingFile] = useState(false);
+  const [uploadingPct, setUploadingPct] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState(false);
 
   const prevMessageCountRef = useRef<number>(room.messages.length);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const typingTimeoutRef = useRef<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const attachMenuRef = useRef<HTMLDivElement | null>(null);
 
   const holdingRef = useRef(false);
   const cancelledRef = useRef(false);
@@ -215,28 +246,83 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
     }
   }
 
-  function submitCurrentMessage() {
+  async function submitCurrentMessage() {
     const trimmed = composerText.trim();
-    if (!trimmed) return;
-    onSendMessage({
-      channelId: activeChannelId,
-      content: trimmed,
-      replyToId: replyingTo?.id,
-    });
-    setComposerText('');
-    setReplyingTo(null);
-    onSetTyping(activeChannelId, false);
+    if ((!trimmed && !pendingAttachment) || preparingFile || uploadingPct !== null) return;
+
+    const attachmentToSend = pendingAttachment ?? undefined;
+    const isChunked = Boolean(attachmentToSend?.chunks?.length);
+
+    if (isChunked) {
+      setUploadingPct(0);
+    }
+
+    try {
+      await onSendMessage({
+        channelId: activeChannelId,
+        content: trimmed,
+        replyToId: replyingTo?.id,
+        attachment: attachmentToSend,
+        onUploadProgress: isChunked ? (pct) => setUploadingPct(pct) : undefined,
+      });
+
+      if (attachmentToSend?.previewUrl?.startsWith('blob:')) {
+        URL.revokeObjectURL(attachmentToSend.previewUrl);
+      }
+      setComposerText('');
+      setPendingAttachment(null);
+      setReplyingTo(null);
+      onSetTyping(activeChannelId, false);
+    } catch (err) {
+      showVoiceNotice(err instanceof Error ? err.message : 'Dosya gönderilemedi.');
+    } finally {
+      setUploadingPct(null);
+    }
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      submitCurrentMessage();
+      void submitCurrentMessage();
     }
   }
 
+  function clearPendingAttachment() {
+    if (pendingAttachment?.previewUrl?.startsWith('blob:')) {
+      URL.revokeObjectURL(pendingAttachment.previewUrl);
+    }
+    setPendingAttachment(null);
+  }
+
+  async function handleFileSelected(file: File | null | undefined) {
+    if (!file) return;
+    setAttachMenuOpen(false);
+    setPreparingFile(true);
+    try {
+      const prepared = await prepareAttachmentFromFile(file);
+      setPendingAttachment((prev) => {
+        if (prev?.previewUrl?.startsWith('blob:')) {
+          URL.revokeObjectURL(prev.previewUrl);
+        }
+        return prepared;
+      });
+    } catch (err) {
+      showVoiceNotice(err instanceof Error ? err.message : 'Dosya hazırlanamadı.');
+    } finally {
+      setPreparingFile(false);
+    }
+  }
+
+  function openFilePicker(acceptAttr: string) {
+    setAttachMenuOpen(false);
+    if (!fileInputRef.current) return;
+    fileInputRef.current.accept = acceptAttr;
+    fileInputRef.current.value = '';
+    fileInputRef.current.click();
+  }
+
   function handleCreatePoll(question: string, options: string[]) {
-    onSendMessage({
+    void onSendMessage({
       channelId: activeChannelId,
       content: question,
       poll: { question, options },
@@ -436,6 +522,26 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
     };
   }, []);
 
+  useEffect(() => {
+    if (!attachMenuOpen) return;
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (attachMenuRef.current && !attachMenuRef.current.contains(event.target as Node)) {
+        setAttachMenuOpen(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setAttachMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [attachMenuOpen]);
+
   return (
     <div className="h-screen w-full flex bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-hidden">
       <Sidebar
@@ -458,7 +564,35 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col min-w-0 h-full">
+      <main
+        onDragOver={(e) => {
+          if (e.dataTransfer?.types?.includes('Files')) {
+            e.preventDefault();
+            setDragOver(true);
+          }
+        }}
+        onDragLeave={(e) => {
+          if (e.currentTarget === e.target) {
+            setDragOver(false);
+          }
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragOver(false);
+          const dropped = e.dataTransfer?.files?.[0];
+          if (dropped) {
+            void handleFileSelected(dropped);
+          }
+        }}
+        className="relative flex-1 flex flex-col min-w-0 h-full"
+      >
+        {dragOver && (
+          <div className="absolute inset-0 z-30 bg-indigo-600/10 backdrop-blur-[1px] border-2 border-dashed border-indigo-500 flex items-center justify-center pointer-events-none">
+            <div className="px-5 py-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 text-sm font-medium text-indigo-700 dark:text-indigo-300 shadow-sm">
+              Fotoğraf, video, ses, PDF veya APK göndermek için bırakın
+            </div>
+          </div>
+        )}
         {/* Top Channel Header */}
         <header className="h-14 px-4 sm:px-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
@@ -628,7 +762,12 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                         {pm.senderName}:{' '}
                       </span>
                       <span className="text-slate-700 dark:text-slate-300 break-words">
-                        {pm.content || (pm.audio ? `Sesli mesaj (${formatDurationSec(pm.audio.durationSec)})` : '')}
+                        {pm.content ||
+                          (pm.audio
+                            ? `Sesli mesaj (${formatDurationSec(pm.audio.durationSec)})`
+                            : pm.attachment
+                              ? `${getAttachmentCategoryLabel(pm.attachment.category)}: ${pm.attachment.name}`
+                              : '')}
                       </span>
                     </div>
                     <button
@@ -692,6 +831,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                     onReact={onReactMessage}
                     onPin={onPinMessage}
                     onVotePoll={onVotePoll}
+                    onLoadAttachmentUrl={onLoadAttachmentUrl}
                   />
                 </React.Fragment>
               );
@@ -723,7 +863,9 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                   {replyingTo.content ||
                     (replyingTo.audio
                       ? `Sesli mesaj (${formatDurationSec(replyingTo.audio.durationSec)})`
-                      : '')}
+                      : replyingTo.attachment
+                        ? `${getAttachmentCategoryLabel(replyingTo.attachment.category)}: ${replyingTo.attachment.name}`
+                        : '')}
                 </span>
               </div>
               <button
@@ -746,11 +888,82 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => setVoiceNotice(null)}
-                aria-label="Sesli mesaj uyarısını kapat"
+                aria-label="Uyarıyı kapat"
                 className="p-0.5 rounded hover:bg-amber-100 dark:hover:bg-amber-900/50 cursor-pointer shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
+            </div>
+          )}
+
+          {preparingFile && (
+            <div className="mb-2 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-xs text-slate-600 dark:text-slate-300">
+              Dosya hazırlanıyor...
+            </div>
+          )}
+
+          {pendingAttachment && (
+            <div
+              data-testid="staged-attachment-card"
+              className="mb-2 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                {pendingAttachment.category === 'image' && pendingAttachment.previewUrl ? (
+                  <img
+                    src={pendingAttachment.previewUrl}
+                    alt={pendingAttachment.name}
+                    className="w-11 h-11 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+                    {pendingAttachment.category === 'video' ? (
+                      <Film className="w-5 h-5" />
+                    ) : pendingAttachment.category === 'audio' ? (
+                      <FileAudio className="w-5 h-5" />
+                    ) : pendingAttachment.category === 'pdf' ? (
+                      <FileText className="w-5 h-5" />
+                    ) : pendingAttachment.category === 'apk' ? (
+                      <Package className="w-5 h-5" />
+                    ) : (
+                      <FileIcon className="w-5 h-5" />
+                    )}
+                  </div>
+                )}
+
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                    {pendingAttachment.name}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                    {getAttachmentCategoryLabel(pendingAttachment.category)} ·{' '}
+                    {formatFileSize(pendingAttachment.sizeBytes)}
+                  </p>
+                  {uploadingPct !== null && (
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div className="flex-1 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                        <div
+                          className="h-full bg-indigo-600 dark:bg-indigo-400 transition-[width] duration-150"
+                          style={{ width: `${uploadingPct}%` }}
+                        />
+                      </div>
+                      <span className="text-[11px] font-mono tabular-nums text-indigo-600 dark:text-indigo-400 shrink-0">
+                        %{uploadingPct}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {uploadingPct === null && (
+                <button
+                  type="button"
+                  onClick={clearPendingAttachment}
+                  aria-label="Seçilen dosyayı kaldır"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
           )}
 
@@ -778,13 +991,98 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             </div>
           )}
 
+          <input
+            ref={fileInputRef}
+            type="file"
+            data-testid="attachment-file-input"
+            onChange={(e) => {
+              const selected = e.target.files?.[0];
+              void handleFileSelected(selected);
+            }}
+            className="hidden"
+          />
+
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              submitCurrentMessage();
+              void submitCurrentMessage();
             }}
             className="flex items-end gap-1.5 sm:gap-2"
           >
+            <div ref={attachMenuRef} className="relative shrink-0">
+              {attachMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Dosya türü seçin"
+                  className="absolute bottom-12 left-0 z-30 w-52 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg p-1.5 space-y-0.5"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => openFilePicker('image/*')}
+                    className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <ImageIcon className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                    <span>Fotoğraf</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => openFilePicker('video/*')}
+                    className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <Film className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
+                    <span>Video</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => openFilePicker('audio/*')}
+                    className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <FileAudio className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span>Ses Dosyası</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => openFilePicker('.pdf,application/pdf')}
+                    className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <FileText className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                    <span>PDF Belgesi</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => openFilePicker('.apk,application/vnd.android.package-archive,*/*')}
+                    className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <Package className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                    <span>APK / Tüm Dosyalar</span>
+                  </button>
+                </div>
+              )}
+
+              <button
+                type="button"
+                data-testid="attach-file-btn"
+                onClick={() => setAttachMenuOpen((v) => !v)}
+                aria-expanded={attachMenuOpen}
+                aria-haspopup="menu"
+                aria-label="Dosya veya medya ekle"
+                title="Fotoğraf, video, ses, PDF veya APK ekle"
+                className={`h-10 px-2.5 sm:px-3 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  attachMenuOpen || pendingAttachment
+                    ? 'border-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                <Paperclip className="w-4 h-4 shrink-0" />
+                <span className="hidden md:inline">Dosya</span>
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={() => setPollModalOpen(true)}
@@ -793,7 +1091,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               className="h-10 px-2.5 sm:px-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
             >
               <BarChart3 className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-              <span className="hidden sm:inline">Anket</span>
+              <span className="hidden md:inline">Anket</span>
             </button>
 
             <div className="flex-1 min-w-0">
@@ -806,9 +1104,20 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                 value={composerText}
                 onChange={(e) => handleComposerChange(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder={`#${getActiveChannelHeading()} kanalına mesaj yazın...`}
+                onPaste={(e) => {
+                  const files = e.clipboardData?.files;
+                  if (files && files.length > 0 && files[0].type.startsWith('image/')) {
+                    e.preventDefault();
+                    void handleFileSelected(files[0]);
+                  }
+                }}
+                placeholder={
+                  pendingAttachment
+                    ? 'Açıklama ekle...'
+                    : `#${getActiveChannelHeading()} kanalına yaz...`
+                }
                 maxLength={2000}
-                className="block w-full h-10 min-h-[40px] max-h-32 px-3.5 py-2.5 leading-5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 resize-none focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                className="block w-full h-10 min-h-[40px] max-h-32 px-3 sm:px-3.5 py-2.5 leading-5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 placeholder:truncate resize-none focus:outline-none focus:ring-2 focus:ring-indigo-600"
               />
             </div>
 
@@ -837,7 +1146,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               onContextMenu={(e) => e.preventDefault()}
               aria-label="Sesli mesaj göndermek için basılı tutun"
               title="Basılı tutarak sesli mesaj gönder"
-              className={`h-10 px-3 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors shrink-0 select-none touch-none cursor-pointer ${
+              className={`h-10 px-2.5 sm:px-3 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors shrink-0 select-none touch-none cursor-pointer ${
                 isRecording
                   ? 'border-rose-500 bg-rose-600 text-white'
                   : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
@@ -848,17 +1157,19 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                   isRecording ? 'text-white' : 'text-slate-500 dark:text-slate-400'
                 }`}
               />
-              <span className="hidden sm:inline">{isRecording ? 'Bırak' : 'Ses'}</span>
+              <span className="hidden md:inline">{isRecording ? 'Bırak' : 'Ses'}</span>
             </button>
 
             <button
               type="submit"
-              disabled={!composerText.trim()}
+              disabled={(!composerText.trim() && !pendingAttachment) || preparingFile || uploadingPct !== null}
               aria-label="Mesaj gönder"
               className="h-10 px-3 sm:px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 text-white text-xs font-medium flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Gönder</span>
+              <span className="hidden sm:inline">
+                {uploadingPct !== null ? `%${uploadingPct}` : 'Gönder'}
+              </span>
             </button>
           </form>
         </footer>

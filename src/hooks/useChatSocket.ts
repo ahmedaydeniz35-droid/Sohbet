@@ -4,6 +4,7 @@ import { db, handleFirestoreError, OperationType } from '../firebase';
 import {
   createFirestoreChannel,
   deleteFirestoreMessage,
+  downloadFirestoreAttachment,
   editFirestoreMessage,
   mapChannelDoc,
   mapMemberDoc,
@@ -18,7 +19,15 @@ import {
   voteFirestorePoll,
 } from '../services/firestoreChat';
 import { getVisibleChannelsForMember, normalizeRoomCode, upsertMessage } from '../shared/chatLogic';
-import { AudioData, Channel, ClientSession, Member, Message, Room } from '../shared/types';
+import {
+  AudioData,
+  Channel,
+  ClientSession,
+  Member,
+  Message,
+  PreparedAttachmentPayload,
+  Room,
+} from '../shared/types';
 
 export type ConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 
@@ -34,7 +43,15 @@ interface UseChatSocketResult {
     replyToId?: string;
     poll?: { question: string; options: string[] };
     audio?: AudioData;
-  }) => void;
+    attachment?: PreparedAttachmentPayload;
+    onUploadProgress?: (pct: number) => void;
+  }) => Promise<void>;
+  loadAttachmentUrl: (params: {
+    fileId: string;
+    chunkCount: number;
+    mimeType: string;
+    onProgress?: (pct: number) => void;
+  }) => Promise<string>;
   editMessage: (messageId: string, content: string) => void;
   deleteMessage: (messageId: string) => void;
   reactMessage: (messageId: string, emoji: string) => void;
@@ -250,54 +267,97 @@ export function useChatSocket(
   }, [roomMeta, members, channels, messages, session]);
 
   const sendMessage = useCallback(
-    (payload: {
+    async (payload: {
       channelId: string;
       content: string;
       replyToId?: string;
       poll?: { question: string; options: string[] };
       audio?: AudioData;
-    }) => {
+      attachment?: PreparedAttachmentPayload;
+      onUploadProgress?: (pct: number) => void;
+    }): Promise<void> => {
       if (!session) return;
       const id = `msg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 
-      const optimisticMsg: Message = {
-        id,
-        channelId: payload.channelId,
-        senderId: session.memberId,
-        senderName: session.memberName,
-        senderColor: session.color,
-        content: payload.content.trim() || payload.poll?.question || '',
-        createdAt: new Date().toISOString(),
-        replyToId: payload.replyToId,
-        reactions: {},
-        poll: payload.poll
-          ? {
-              question: payload.poll.question,
-              options: payload.poll.options.map((label, idx) => ({
-                id: `opt_${idx + 1}`,
-                label,
-                voterIds: [],
-              })),
-            }
-          : undefined,
-        audio: payload.audio,
-      };
+      const isChunkedAttachment = Boolean(payload.attachment?.chunks?.length);
 
-      setMessages((prev) => upsertMessage(prev, optimisticMsg));
+      if (!isChunkedAttachment) {
+        const optimisticMsg: Message = {
+          id,
+          channelId: payload.channelId,
+          senderId: session.memberId,
+          senderName: session.memberName,
+          senderColor: session.color,
+          content: payload.content.trim() || payload.poll?.question || '',
+          createdAt: new Date().toISOString(),
+          replyToId: payload.replyToId,
+          reactions: {},
+          poll: payload.poll
+            ? {
+                question: payload.poll.question,
+                options: payload.poll.options.map((label, idx) => ({
+                  id: `opt_${idx + 1}`,
+                  label,
+                  voterIds: [],
+                })),
+              }
+            : undefined,
+          audio: payload.audio,
+          attachment: payload.attachment
+            ? {
+                fileId: payload.attachment.fileId || undefined,
+                name: payload.attachment.name,
+                mimeType: payload.attachment.mimeType,
+                category: payload.attachment.category,
+                sizeBytes: payload.attachment.sizeBytes,
+                chunkCount: payload.attachment.chunkCount,
+                inlineDataUrl: payload.attachment.inlineDataUrl,
+              }
+            : undefined,
+        };
+        setMessages((prev) => upsertMessage(prev, optimisticMsg));
+      }
 
-      void sendFirestoreMessage({
+      try {
+        await sendFirestoreMessage({
+          roomCode: session.roomCode,
+          id,
+          channelId: payload.channelId,
+          senderId: session.memberId,
+          senderName: session.memberName,
+          senderColor: session.color,
+          content: payload.content,
+          replyToId: payload.replyToId,
+          poll: payload.poll,
+          audio: payload.audio,
+          attachment: payload.attachment,
+          onUploadProgress: payload.onUploadProgress,
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Mesaj gönderilemedi.';
+        setSocketError(message);
+        throw err;
+      }
+    },
+    [session],
+  );
+
+  const loadAttachmentUrl = useCallback(
+    async (params: {
+      fileId: string;
+      chunkCount: number;
+      mimeType: string;
+      onProgress?: (pct: number) => void;
+    }): Promise<string> => {
+      if (!session) {
+        throw new Error('Oturum bulunamadı.');
+      }
+      return downloadFirestoreAttachment({
         roomCode: session.roomCode,
-        id,
-        channelId: payload.channelId,
-        senderId: session.memberId,
-        senderName: session.memberName,
-        senderColor: session.color,
-        content: payload.content,
-        replyToId: payload.replyToId,
-        poll: payload.poll,
-        audio: payload.audio,
-      }).catch((err: Error) => {
-        setSocketError(err.message || 'Mesaj gönderilemedi.');
+        fileId: params.fileId,
+        chunkCount: params.chunkCount,
+        mimeType: params.mimeType,
+        onProgress: params.onProgress,
       });
     },
     [session],
@@ -406,6 +466,7 @@ export function useChatSocket(
     socketError,
     clearSocketError,
     sendMessage,
+    loadAttachmentUrl,
     editMessage,
     deleteMessage,
     reactMessage,

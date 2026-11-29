@@ -11608,6 +11608,146 @@ var Download = createLucideIcon("download", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var ExternalLink = createLucideIcon("external-link", [
+	["path", {
+		d: "M15 3h6v6",
+		key: "1q9fwt"
+	}],
+	["path", {
+		d: "M10 14 21 3",
+		key: "gplh6r"
+	}],
+	["path", {
+		d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6",
+		key: "a6xqqp"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Eye = createLucideIcon("eye", [["path", {
+	d: "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0",
+	key: "1nclc0"
+}], ["circle", {
+	cx: "12",
+	cy: "12",
+	r: "3",
+	key: "1v7zrd"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var FileAudio = createLucideIcon("file-audio", [
+	["path", {
+		d: "M17.5 22h.5a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v3",
+		key: "rslqgf"
+	}],
+	["path", {
+		d: "M14 2v4a2 2 0 0 0 2 2h4",
+		key: "tnqrlb"
+	}],
+	["path", {
+		d: "M2 19a2 2 0 1 1 4 0v1a2 2 0 1 1-4 0v-4a6 6 0 0 1 12 0v4a2 2 0 1 1-4 0v-1a2 2 0 1 1 4 0",
+		key: "9f7x3i"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var FileText = createLucideIcon("file-text", [
+	["path", {
+		d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z",
+		key: "1rqfz7"
+	}],
+	["path", {
+		d: "M14 2v4a2 2 0 0 0 2 2h4",
+		key: "tnqrlb"
+	}],
+	["path", {
+		d: "M10 9H8",
+		key: "b1mrlr"
+	}],
+	["path", {
+		d: "M16 13H8",
+		key: "t4e002"
+	}],
+	["path", {
+		d: "M16 17H8",
+		key: "z1uh3a"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Film = createLucideIcon("film", [
+	["rect", {
+		width: "18",
+		height: "18",
+		x: "3",
+		y: "3",
+		rx: "2",
+		key: "afitv7"
+	}],
+	["path", {
+		d: "M7 3v18",
+		key: "bbkbws"
+	}],
+	["path", {
+		d: "M3 7.5h4",
+		key: "zfgn84"
+	}],
+	["path", {
+		d: "M3 12h18",
+		key: "1i2n21"
+	}],
+	["path", {
+		d: "M3 16.5h4",
+		key: "1230mu"
+	}],
+	["path", {
+		d: "M17 3v18",
+		key: "in4fa5"
+	}],
+	["path", {
+		d: "M17 7.5h4",
+		key: "myr1c1"
+	}],
+	["path", {
+		d: "M17 16.5h4",
+		key: "go4c1d"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var File = createLucideIcon("file", [["path", {
+	d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z",
+	key: "1rqfz7"
+}], ["path", {
+	d: "M14 2v4a2 2 0 0 0 2 2h4",
+	key: "tnqrlb"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Hash = createLucideIcon("hash", [
 	["line", {
 		x1: "4",
@@ -11636,6 +11776,33 @@ var Hash = createLucideIcon("hash", [
 		y1: "3",
 		y2: "21",
 		key: "weycgp"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Image$1 = createLucideIcon("image", [
+	["rect", {
+		width: "18",
+		height: "18",
+		x: "3",
+		y: "3",
+		rx: "2",
+		ry: "2",
+		key: "1m3agn"
+	}],
+	["circle", {
+		cx: "9",
+		cy: "9",
+		r: "2",
+		key: "af1f0g"
+	}],
+	["path", {
+		d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21",
+		key: "1xmnt7"
 	}]
 ]);
 /**
@@ -11721,6 +11888,40 @@ var Mic = createLucideIcon("mic", [
 var Moon = createLucideIcon("moon", [["path", {
 	d: "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401",
 	key: "kfwtm"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Package = createLucideIcon("package", [
+	["path", {
+		d: "M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z",
+		key: "1a0edw"
+	}],
+	["path", {
+		d: "M12 22V12",
+		key: "d0xqtd"
+	}],
+	["polyline", {
+		points: "3.29 7 12 12 20.71 7",
+		key: "ousv84"
+	}],
+	["path", {
+		d: "m7.5 4.27 9 5.15",
+		key: "1c824w"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Paperclip = createLucideIcon("paperclip", [["path", {
+	d: "m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551",
+	key: "1miecu"
 }]]);
 /**
 * @license lucide-react v0.546.0 - ISC
@@ -12028,6 +12229,8 @@ var REACTION_EMOJIS = [
 	"👏"
 ];
 // src/shared/chatLogic.ts
+var MAX_ATTACHMENT_BYTES = 20971520;
+var ATTACHMENT_CHUNK_RAW_BYTES = 36e4;
 function normalizeRoomCode(raw) {
 	return raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
 }
@@ -12129,8 +12332,90 @@ function filterMessages(messages, channelId, searchQuery) {
 		const senderMatch = m.senderName.toLocaleLowerCase("tr-TR").includes(q);
 		const pollMatch = m.poll?.question.toLocaleLowerCase("tr-TR").includes(q) ?? false;
 		const audioMatch = Boolean(m.audio) && "sesli mesaj".includes(q);
-		return textMatch || senderMatch || pollMatch || audioMatch;
+		const attachmentMatch = m.attachment ? m.attachment.name.toLocaleLowerCase("tr-TR").includes(q) || getAttachmentCategoryLabel(m.attachment.category).toLocaleLowerCase("tr-TR").includes(q) : false;
+		return textMatch || senderMatch || pollMatch || audioMatch || attachmentMatch;
 	});
+}
+function normalizeMimeType(rawMime) {
+	const clean = rawMime.split(";")[0].trim().toLowerCase();
+	if (/^[a-z0-9.+_-]+\/[a-z0-9.+_-]+$/.test(clean)) return clean.slice(0, 120);
+	return "application/octet-stream";
+}
+function classifyAttachmentFile(fileName, rawMime) {
+	const ext = fileName.split(".").pop()?.trim().toLowerCase() ?? "";
+	const mime = normalizeMimeType(rawMime);
+	if (ext === "apk" || mime === "application/vnd.android.package-archive") return {
+		category: "apk",
+		mimeType: "application/vnd.android.package-archive"
+	};
+	if (ext === "pdf" || mime === "application/pdf") return {
+		category: "pdf",
+		mimeType: "application/pdf"
+	};
+	if (mime.startsWith("image/") || [
+		"jpg",
+		"jpeg",
+		"png",
+		"webp",
+		"gif",
+		"bmp",
+		"svg"
+	].includes(ext)) return {
+		category: "image",
+		mimeType: mime.startsWith("image/") ? mime : ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : ext === "gif" ? "image/gif" : ext === "svg" ? "image/svg+xml" : "image/jpeg"
+	};
+	if (mime.startsWith("video/") || [
+		"mp4",
+		"webm",
+		"mov",
+		"m4v",
+		"3gp",
+		"mkv",
+		"avi"
+	].includes(ext)) return {
+		category: "video",
+		mimeType: mime.startsWith("video/") ? mime : ext === "webm" ? "video/webm" : ext === "mov" ? "video/quicktime" : "video/mp4"
+	};
+	if (mime.startsWith("audio/") || [
+		"mp3",
+		"wav",
+		"ogg",
+		"m4a",
+		"aac",
+		"flac",
+		"opus"
+	].includes(ext)) return {
+		category: "audio",
+		mimeType: mime.startsWith("audio/") ? mime : ext === "mp3" ? "audio/mpeg" : ext === "wav" ? "audio/wav" : ext === "ogg" || ext === "opus" ? "audio/ogg" : ext === "aac" ? "audio/aac" : "audio/mp4"
+	};
+	return {
+		category: "file",
+		mimeType: mime
+	};
+}
+function getAttachmentCategoryLabel(category) {
+	switch (category) {
+		case "image": return "Fotoğraf";
+		case "video": return "Video";
+		case "audio": return "Ses Dosyası";
+		case "pdf": return "PDF Belgesi";
+		case "apk": return "Android APK";
+		case "file": return "Dosya";
+	}
+}
+function formatFileSize(bytes) {
+	if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+	if (bytes < 1024) return `${Math.round(bytes)} B`;
+	if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
+	return `${(bytes / 1048576).toFixed(1)} MB`;
+}
+function sanitizeAttachmentName(rawName) {
+	return (rawName.trim().replace(/[\r\n\t]+/g, " ") || "dosya").slice(0, 160);
+}
+function normalizeInlineDataUrl(rawDataUrl, fallbackMime) {
+	const match = /^data:([a-zA-Z0-9.+_-]+\/[a-zA-Z0-9.+_-]+)(?:;[^,]*)?;base64,([A-Za-z0-9+/=]+)$/.exec(rawDataUrl.trim());
+	if (!match) return "";
+	return `data:${normalizeMimeType(match[1] || fallbackMime)};base64,${match[2]}`;
 }
 function normalizeAudioDataUrl(rawDataUrl) {
 	const match = /^data:(audio\/[a-zA-Z0-9.+-]+)(?:;[^,]*)?;base64,([A-Za-z0-9+/=]+)$/.exec(rawDataUrl.trim());
@@ -12211,6 +12496,146 @@ function formatDayLabel(iso) {
 		month: "long",
 		year: date.getFullYear() !== now.getFullYear() ? "numeric" : void 0
 	});
+}
+// src/utils/fileHelpers.ts
+var objectUrlCache = /* @__PURE__ */ new Map();
+function getCachedAttachmentUrl(fileId) {
+	return objectUrlCache.get(fileId) ?? null;
+}
+function setCachedAttachmentUrl(fileId, url) {
+	objectUrlCache.set(fileId, url);
+}
+function bytesToBase64(bytes) {
+	let binary = "";
+	const step = 32768;
+	for (let i = 0; i < bytes.length; i += step) {
+		const slice = bytes.subarray(i, i + step);
+		binary += String.fromCharCode(...slice);
+	}
+	return btoa(binary);
+}
+function base64ToBytes(base64) {
+	const binary = atob(base64);
+	const len = binary.length;
+	const bytes = new Uint8Array(len);
+	for (let i = 0; i < len; i += 1) bytes[i] = binary.charCodeAt(i);
+	return bytes;
+}
+function chunksToBlobUrl(chunks, mimeType) {
+	const byteArrays = chunks.map((chunk) => {
+		const arr = base64ToBytes(chunk);
+		return arr.buffer.slice(arr.byteOffset, arr.byteOffset + arr.byteLength);
+	});
+	const blob = new Blob(byteArrays, { type: mimeType || "application/octet-stream" });
+	return URL.createObjectURL(blob);
+}
+function triggerFileDownload(url, fileName) {
+	const anchor = document.createElement("a");
+	anchor.href = url;
+	anchor.download = fileName;
+	anchor.rel = "noopener";
+	document.body.appendChild(anchor);
+	anchor.click();
+	document.body.removeChild(anchor);
+}
+async function compressRasterImage(file, mimeType) {
+	if (!(mimeType === "image/jpeg" || mimeType === "image/png" || mimeType === "image/webp") || file.size <= 32e4) return {
+		blob: file,
+		mimeType
+	};
+	try {
+		const imgUrl = URL.createObjectURL(file);
+		try {
+			const img = await new Promise((resolve, reject) => {
+				const el = new Image();
+				el.onload = () => resolve(el);
+				el.onerror = () => reject(/* @__PURE__ */ new Error("Görsel okunamadı."));
+				el.src = imgUrl;
+			});
+			const scale = Math.min(1, 1440 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+			const width = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+			const height = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+			const canvas = document.createElement("canvas");
+			canvas.width = width;
+			canvas.height = height;
+			const ctx = canvas.getContext("2d");
+			if (!ctx) return {
+				blob: file,
+				mimeType
+			};
+			ctx.drawImage(img, 0, 0, width, height);
+			const encode = (quality) => new Promise((resolve) => {
+				canvas.toBlob((blob) => resolve(blob), "image/jpeg", quality);
+			});
+			let compressed = await encode(.82);
+			if (compressed && compressed.size > 34e4) {
+				const smaller = await encode(.66);
+				if (smaller && smaller.size < compressed.size) compressed = smaller;
+			}
+			if (compressed && compressed.size > 0 && compressed.size < file.size) return {
+				blob: compressed,
+				mimeType: "image/jpeg"
+			};
+			return {
+				blob: file,
+				mimeType
+			};
+		} finally {
+			URL.revokeObjectURL(imgUrl);
+		}
+	} catch {
+		return {
+			blob: file,
+			mimeType
+		};
+	}
+}
+async function prepareAttachmentFromFile(file) {
+	if (!file || file.size <= 0) throw new Error("Boş dosya gönderilemez.");
+	if (file.size > 20971520) throw new Error(`Dosya boyutu en fazla ${formatFileSize(MAX_ATTACHMENT_BYTES)} olabilir (seçilen: ${formatFileSize(file.size)}).`);
+	const cleanName = sanitizeAttachmentName(file.name);
+	const classified = classifyAttachmentFile(cleanName, file.type);
+	let workingBlob = file;
+	let finalMime = classified.mimeType;
+	if (classified.category === "image") {
+		const optimized = await compressRasterImage(file, classified.mimeType);
+		workingBlob = optimized.blob;
+		finalMime = optimized.mimeType;
+	}
+	if (workingBlob.size > 20971520) throw new Error(`Dosya boyutu ${formatFileSize(MAX_ATTACHMENT_BYTES)} sınırını aşıyor.`);
+	if (workingBlob.size <= 345e3) {
+		const buffer = await workingBlob.arrayBuffer();
+		const base64 = bytesToBase64(new Uint8Array(buffer));
+		const inlineDataUrl = normalizeInlineDataUrl(`data:${finalMime};base64,${base64}`, finalMime);
+		if (inlineDataUrl && inlineDataUrl.length <= 5e5) return {
+			fileId: "",
+			name: cleanName,
+			mimeType: finalMime,
+			category: classified.category,
+			sizeBytes: workingBlob.size,
+			chunkCount: 0,
+			inlineDataUrl,
+			previewUrl: classified.category === "image" ? inlineDataUrl : void 0
+		};
+	}
+	const chunks = [];
+	for (let offset = 0; offset < workingBlob.size; offset += ATTACHMENT_CHUNK_RAW_BYTES) {
+		const buffer = await workingBlob.slice(offset, offset + ATTACHMENT_CHUNK_RAW_BYTES).arrayBuffer();
+		chunks.push(bytesToBase64(new Uint8Array(buffer)));
+	}
+	if (chunks.length === 0 || chunks.length > 64) throw new Error("Dosya parça sayısı desteklenen sınırı aşıyor.");
+	const fileId = `file_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+	const previewUrl = classified.category === "image" ? URL.createObjectURL(workingBlob) : void 0;
+	return {
+		fileId,
+		name: cleanName,
+		mimeType: finalMime,
+		category: classified.category,
+		sizeBytes: workingBlob.size,
+		chunkCount: chunks.length,
+		chunks,
+		previewUrl
+	};
 }
 // node_modules/react/cjs/react-jsx-runtime.production.js
 /**
@@ -12353,7 +12778,7 @@ var CreateChannelModal = ({ open, onClose, onCreate }) => {
 	});
 };
 // src/components/MessageItem.tsx
-var MessageItem = ({ message, replyTarget, currentMemberId, onReply, onEdit, onDelete, onReact, onPin, onVotePoll }) => {
+var MessageItem = ({ message, replyTarget, currentMemberId, onReply, onEdit, onDelete, onReact, onPin, onVotePoll, onLoadAttachmentUrl }) => {
 	const [editing, setEditing] = (0, import_react.useState)(false);
 	const [draft, setDraft] = (0, import_react.useState)(message.content);
 	const [showEmojiPicker, setShowEmojiPicker] = (0, import_react.useState)(false);
@@ -12361,6 +12786,20 @@ var MessageItem = ({ message, replyTarget, currentMemberId, onReply, onEdit, onD
 	const [audioCurrentSec, setAudioCurrentSec] = (0, import_react.useState)(0);
 	const [audioTotalSec, setAudioTotalSec] = (0, import_react.useState)(message.audio?.durationSec ?? 0);
 	const audioRef = (0, import_react.useRef)(null);
+	const [resolvedAttachmentUrl, setResolvedAttachmentUrl] = (0, import_react.useState)(() => {
+		if (!message.attachment) return null;
+		if (message.attachment.inlineDataUrl) return message.attachment.inlineDataUrl;
+		if (message.attachment.fileId) return getCachedAttachmentUrl(message.attachment.fileId);
+		return null;
+	});
+	const [loadingPct, setLoadingPct] = (0, import_react.useState)(null);
+	const [attachmentError, setAttachmentError] = (0, import_react.useState)(null);
+	const [lightboxOpen, setLightboxOpen] = (0, import_react.useState)(false);
+	const [pdfPreviewOpen, setPdfPreviewOpen] = (0, import_react.useState)(false);
+	const [attAudioPlaying, setAttAudioPlaying] = (0, import_react.useState)(false);
+	const [attAudioSec, setAttAudioSec] = (0, import_react.useState)(0);
+	const [attAudioTotalSec, setAttAudioTotalSec] = (0, import_react.useState)(0);
+	const attAudioRef = (0, import_react.useRef)(null);
 	const isOwn = message.senderId === currentMemberId;
 	const avatar = AVATAR_STYLE[message.senderColor] ?? AVATAR_STYLE.indigo;
 	const totalPollVotes = message.poll ? message.poll.options.reduce((sum, opt) => sum + opt.voterIds.length, 0) : 0;
@@ -12391,6 +12830,60 @@ var MessageItem = ({ message, replyTarget, currentMemberId, onReply, onEdit, onD
 		if (!trimmed) return;
 		onEdit(message.id, trimmed);
 		setEditing(false);
+	}
+	async function ensureAttachmentUrl() {
+		const att = message.attachment;
+		if (!att) return null;
+		if (resolvedAttachmentUrl) return resolvedAttachmentUrl;
+		if (att.inlineDataUrl) {
+			setResolvedAttachmentUrl(att.inlineDataUrl);
+			return att.inlineDataUrl;
+		}
+		if (!att.fileId || att.chunkCount <= 0) {
+			setAttachmentError("Dosya içeriği bulunamadı.");
+			return null;
+		}
+		setAttachmentError(null);
+		setLoadingPct(0);
+		try {
+			const url = await onLoadAttachmentUrl({
+				fileId: att.fileId,
+				chunkCount: att.chunkCount,
+				mimeType: att.mimeType,
+				onProgress: (pct) => setLoadingPct(pct)
+			});
+			setResolvedAttachmentUrl(url);
+			return url;
+		} catch (err) {
+			setAttachmentError(err instanceof Error ? err.message : "Dosya yüklenemedi.");
+			return null;
+		} finally {
+			setLoadingPct(null);
+		}
+	}
+	async function handleDownloadAttachment() {
+		const att = message.attachment;
+		if (!att) return;
+		const url = await ensureAttachmentUrl();
+		if (url) triggerFileDownload(url, att.name);
+	}
+	async function handleToggleAttachmentAudio() {
+		const url = await ensureAttachmentUrl();
+		if (!url) return;
+		const el = attAudioRef.current;
+		if (!el) return;
+		if (el.src !== url) el.src = url;
+		if (attAudioPlaying) {
+			el.pause();
+			setAttAudioPlaying(false);
+			return;
+		}
+		try {
+			await el.play();
+			setAttAudioPlaying(true);
+		} catch {
+			setAttAudioPlaying(false);
+		}
 	}
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("article", {
 		"data-testid": `message-${message.id}`,
@@ -12481,7 +12974,7 @@ var MessageItem = ({ message, replyTarget, currentMemberId, onReply, onEdit, onD
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 								className: "truncate",
-								children: replyTarget.deleted ? "Bu mesaj silindi." : replyTarget.content || (replyTarget.audio ? `Sesli mesaj (${formatDurationSec(replyTarget.audio.durationSec)})` : "")
+								children: replyTarget.deleted ? "Bu mesaj silindi." : replyTarget.content || (replyTarget.audio ? `Sesli mesaj (${formatDurationSec(replyTarget.audio.durationSec)})` : replyTarget.attachment ? `${getAttachmentCategoryLabel(replyTarget.attachment.category)}: ${replyTarget.attachment.name}` : "")
 							})
 						]
 					}),
@@ -12584,6 +13077,346 @@ var MessageItem = ({ message, replyTarget, currentMemberId, onReply, onEdit, onD
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, { className: "w-3.5 h-3.5" })
 							})
 						]
+					}),
+					message.attachment && !message.deleted && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						"data-testid": `attachment-card-${message.id}`,
+						className: "mt-2 max-w-md",
+						children: [
+							message.attachment.category === "image" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 overflow-hidden",
+								children: [resolvedAttachmentUrl ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => setLightboxOpen(true),
+									"aria-label": `${message.attachment.name} fotoğrafını büyüt`,
+									className: "flex items-center justify-center w-full bg-slate-100/80 dark:bg-slate-900/80 cursor-zoom-in p-1",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+										src: resolvedAttachmentUrl,
+										alt: message.attachment.name,
+										className: "max-w-full max-h-72 w-auto h-auto rounded-lg object-contain"
+									})
+								}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "p-4 flex items-center justify-between gap-3",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center gap-2.5 min-w-0",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Image$1, { className: "w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-xs font-medium text-slate-700 dark:text-slate-200 truncate",
+											children: message.attachment.name
+										})]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => void ensureAttachmentUrl(),
+										disabled: loadingPct !== null,
+										className: "px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium shrink-0 cursor-pointer",
+										children: loadingPct !== null ? `%${loadingPct}` : "Fotoğrafı Aç"
+									})]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "px-3 py-2 border-t border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between gap-3 text-xs",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "min-w-0 truncate text-slate-600 dark:text-slate-300",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "font-medium",
+												children: message.attachment.name
+											}),
+											" ",
+											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+												className: "font-mono tabular-nums text-slate-400",
+												children: ["· ", formatFileSize(message.attachment.sizeBytes)]
+											})
+										]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: () => void handleDownloadAttachment(),
+										"aria-label": `${message.attachment.name} dosyasını indir`,
+										className: "text-indigo-600 dark:text-indigo-400 hover:underline font-medium inline-flex items-center gap-1 shrink-0 cursor-pointer",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "İndir" })]
+									})]
+								})]
+							}),
+							message.attachment.category === "video" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/50 overflow-hidden",
+								children: [
+									resolvedAttachmentUrl ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("video", {
+										controls: true,
+										playsInline: true,
+										preload: "metadata",
+										src: resolvedAttachmentUrl,
+										className: "w-full max-h-72 bg-black"
+									}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "p-3.5 flex items-center justify-between gap-3",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "flex items-center gap-3 min-w-0",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+												className: "w-10 h-10 rounded-lg bg-sky-50 dark:bg-sky-950/50 border border-sky-200/70 dark:border-sky-800 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0",
+												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Film, { className: "w-5 h-5" })
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "min-w-0",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+													className: "text-xs font-semibold text-slate-900 dark:text-slate-100 truncate",
+													children: message.attachment.name
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+													className: "text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400",
+													children: ["Video · ", formatFileSize(message.attachment.sizeBytes)]
+												})]
+											})]
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+											type: "button",
+											onClick: () => void ensureAttachmentUrl(),
+											disabled: loadingPct !== null,
+											className: "px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium inline-flex items-center gap-1.5 shrink-0 cursor-pointer",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Play, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: loadingPct !== null ? `%${loadingPct}` : "Oynat" })]
+										})]
+									}),
+									loadingPct !== null && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "px-3 pb-2",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden",
+											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+												className: "h-full bg-indigo-600 dark:bg-indigo-400 transition-[width] duration-150",
+												style: { width: `${loadingPct}%` }
+											})
+										})
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "px-3 py-2 border-t border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between gap-3 text-xs",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "truncate text-slate-600 dark:text-slate-300 font-medium",
+											children: [
+												message.attachment.name,
+												" ",
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+													className: "font-mono tabular-nums text-slate-400 font-normal",
+													children: ["· ", formatFileSize(message.attachment.sizeBytes)]
+												})
+											]
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+											type: "button",
+											onClick: () => void handleDownloadAttachment(),
+											"aria-label": `${message.attachment.name} videosunu indir`,
+											className: "text-indigo-600 dark:text-indigo-400 hover:underline font-medium inline-flex items-center gap-1 shrink-0 cursor-pointer",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "İndir" })]
+										})]
+									})
+								]
+							}),
+							message.attachment.category === "audio" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/60 px-3 py-2.5",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("audio", {
+									ref: attAudioRef,
+									src: resolvedAttachmentUrl ?? void 0,
+									preload: "metadata",
+									onLoadedMetadata: (e) => {
+										const dur = e.currentTarget.duration;
+										if (Number.isFinite(dur) && dur > 0) setAttAudioTotalSec(Math.round(dur));
+									},
+									onTimeUpdate: (e) => setAttAudioSec(e.currentTarget.currentTime),
+									onEnded: () => {
+										setAttAudioPlaying(false);
+										setAttAudioSec(0);
+									},
+									onPause: () => setAttAudioPlaying(false)
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center gap-3",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+											type: "button",
+											onClick: () => void handleToggleAttachmentAudio(),
+											disabled: loadingPct !== null,
+											"aria-label": attAudioPlaying ? "Ses dosyasını duraklat" : "Ses dosyasını oynat",
+											className: "w-9 h-9 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer",
+											children: loadingPct !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+												className: "text-[10px] font-mono tabular-nums",
+												children: ["%", loadingPct]
+											}) : attAudioPlaying ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pause, { className: "w-4 h-4" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Play, { className: "w-4 h-4 ml-0.5" })
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "flex-1 min-w-0",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "flex items-center justify-between gap-2 mb-1",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+													className: "inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 truncate",
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileAudio, { className: "w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+														className: "truncate",
+														children: message.attachment.name
+													})]
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 shrink-0",
+													children: attAudioTotalSec > 0 ? `${formatDurationSec(attAudioSec)} / ${formatDurationSec(attAudioTotalSec)}` : formatFileSize(message.attachment.sizeBytes)
+												})]
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+												role: "progressbar",
+												"aria-label": "Ses dosyası ilerlemesi",
+												"aria-valuemin": 0,
+												"aria-valuemax": Math.max(1, attAudioTotalSec),
+												"aria-valuenow": Math.round(attAudioSec),
+												onClick: (e) => {
+													const el = attAudioRef.current;
+													if (!el || !Number.isFinite(el.duration) || el.duration <= 0) return;
+													const rect = e.currentTarget.getBoundingClientRect();
+													el.currentTime = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) * el.duration;
+													setAttAudioSec(el.currentTime);
+												},
+												className: "h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden cursor-pointer",
+												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+													className: "h-full rounded-full bg-indigo-600 dark:bg-indigo-400 transition-[width] duration-150",
+													style: { width: `${attAudioTotalSec > 0 ? Math.min(100, Math.round(attAudioSec / attAudioTotalSec * 100)) : 0}%` }
+												})
+											})]
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+											type: "button",
+											onClick: () => void handleDownloadAttachment(),
+											"aria-label": `${message.attachment.name} ses dosyasını indir`,
+											title: "Ses dosyasını indir",
+											className: "p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer",
+											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, { className: "w-3.5 h-3.5" })
+										})
+									]
+								})]
+							}),
+							(message.attachment.category === "pdf" || message.attachment.category === "apk" || message.attachment.category === "file") && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/50 p-3",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center gap-3 min-w-0",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: `w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 ${message.attachment.category === "pdf" ? "bg-rose-50 dark:bg-rose-950/50 border-rose-200/80 dark:border-rose-800 text-rose-600 dark:text-rose-400" : message.attachment.category === "apk" ? "bg-amber-50 dark:bg-amber-950/50 border-amber-200/80 dark:border-amber-800 text-amber-600 dark:text-amber-400" : "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"}`,
+											children: message.attachment.category === "pdf" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, { className: "w-5 h-5" }) : message.attachment.category === "apk" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Package, { className: "w-5 h-5" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(File, { className: "w-5 h-5" })
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "min-w-0 flex-1",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+												className: "text-xs font-semibold text-slate-900 dark:text-slate-100 truncate",
+												children: message.attachment.name
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+												className: "text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 truncate",
+												children: [
+													getAttachmentCategoryLabel(message.attachment.category),
+													" ·",
+													" ",
+													formatFileSize(message.attachment.sizeBytes)
+												]
+											})]
+										})]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center justify-end gap-1.5 shrink-0",
+										children: [message.attachment.category === "pdf" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+											type: "button",
+											onClick: async () => {
+												if (await ensureAttachmentUrl()) setPdfPreviewOpen(true);
+											},
+											disabled: loadingPct !== null,
+											"aria-label": `${message.attachment.name} PDF dosyasını önizle`,
+											className: "px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Eye, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Önizle" })]
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+											type: "button",
+											onClick: () => void handleDownloadAttachment(),
+											disabled: loadingPct !== null,
+											"aria-label": `${message.attachment.name} dosyasını indir`,
+											className: "px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: loadingPct !== null ? `%${loadingPct}` : message.attachment.category === "apk" ? "APK İndir" : "İndir" })]
+										})]
+									})]
+								}), loadingPct !== null && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "mt-2.5 h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "h-full bg-indigo-600 dark:bg-indigo-400 transition-[width] duration-150",
+										style: { width: `${loadingPct}%` }
+									})
+								})]
+							}),
+							attachmentError && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "mt-1 text-xs text-rose-600 dark:text-rose-400",
+								children: attachmentError
+							})
+						]
+					}),
+					lightboxOpen && message.attachment?.category === "image" && resolvedAttachmentUrl && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						role: "dialog",
+						"aria-modal": "true",
+						"aria-label": message.attachment.name,
+						onClick: () => setLightboxOpen(false),
+						className: "fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex flex-col items-center justify-center p-4",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							onClick: (e) => e.stopPropagation(),
+							className: "max-w-4xl w-full flex items-center justify-between gap-4 mb-3 text-white",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "text-sm font-medium truncate",
+								children: message.attachment.name
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center gap-2 shrink-0",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: () => void handleDownloadAttachment(),
+									className: "px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "İndir" })]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => setLightboxOpen(false),
+									"aria-label": "Fotoğraf önizlemeyi kapat",
+									className: "p-1.5 rounded-lg bg-white/15 hover:bg-white/25 cursor-pointer",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+								})]
+							})]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+							src: resolvedAttachmentUrl,
+							alt: message.attachment.name,
+							onClick: (e) => e.stopPropagation(),
+							className: "max-h-[82vh] max-w-full rounded-xl object-contain"
+						})]
+					}),
+					pdfPreviewOpen && message.attachment?.category === "pdf" && resolvedAttachmentUrl && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						role: "dialog",
+						"aria-modal": "true",
+						"aria-label": `${message.attachment.name} PDF önizleme`,
+						onClick: () => setPdfPreviewOpen(false),
+						className: "fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							onClick: (e) => e.stopPropagation(),
+							className: "w-full max-w-4xl h-[85vh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex flex-col overflow-hidden",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center gap-2 min-w-0",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, { className: "w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-sm font-semibold text-slate-900 dark:text-slate-100 truncate",
+										children: message.attachment.name
+									})]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center gap-2 shrink-0",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", {
+											href: resolvedAttachmentUrl,
+											target: "_blank",
+											rel: "noopener noreferrer",
+											className: "px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ExternalLink, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "hidden sm:inline",
+												children: "Yeni Sekmede Aç"
+											})]
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+											type: "button",
+											onClick: () => void handleDownloadAttachment(),
+											className: "px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium inline-flex items-center gap-1 cursor-pointer",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "İndir" })]
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+											type: "button",
+											onClick: () => setPdfPreviewOpen(false),
+											"aria-label": "PDF önizlemeyi kapat",
+											className: "p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer",
+											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+										})
+									]
+								})]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("iframe", {
+								src: resolvedAttachmentUrl,
+								title: message.attachment.name,
+								className: "flex-1 w-full bg-slate-100 dark:bg-slate-950"
+							})]
+						})
 					}),
 					message.poll && !message.deleted && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "mt-3 max-w-md rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 p-3.5",
@@ -13078,7 +13911,7 @@ var Sidebar = ({ room, currentMemberId, activeChannelId, unreadByChannel, typing
 	})] });
 };
 // src/components/ChatWorkspace.tsx
-var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketError, lastOpenedChannelId, darkMode, onToggleDarkMode, onClearSocketError, onSendMessage, onEditMessage, onDeleteMessage, onReactMessage, onPinMessage, onVotePoll, onSetTyping, onCreateChannel, onOpenDm, onLeaveRoom }) => {
+var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketError, lastOpenedChannelId, darkMode, onToggleDarkMode, onClearSocketError, onSendMessage, onLoadAttachmentUrl, onEditMessage, onDeleteMessage, onReactMessage, onPinMessage, onVotePoll, onSetTyping, onCreateChannel, onOpenDm, onLeaveRoom }) => {
 	const [activeChannelId, setActiveChannelId] = (0, import_react.useState)("genel");
 	const [searchQuery, setSearchQuery] = (0, import_react.useState)("");
 	const [mobileSearchOpen, setMobileSearchOpen] = (0, import_react.useState)(false);
@@ -13092,9 +13925,16 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 	const [isRecording, setIsRecording] = (0, import_react.useState)(false);
 	const [recordingSec, setRecordingSec] = (0, import_react.useState)(0);
 	const [voiceNotice, setVoiceNotice] = (0, import_react.useState)(null);
+	const [attachMenuOpen, setAttachMenuOpen] = (0, import_react.useState)(false);
+	const [pendingAttachment, setPendingAttachment] = (0, import_react.useState)(null);
+	const [preparingFile, setPreparingFile] = (0, import_react.useState)(false);
+	const [uploadingPct, setUploadingPct] = (0, import_react.useState)(null);
+	const [dragOver, setDragOver] = (0, import_react.useState)(false);
 	const prevMessageCountRef = (0, import_react.useRef)(room.messages.length);
 	const messagesEndRef = (0, import_react.useRef)(null);
 	const typingTimeoutRef = (0, import_react.useRef)(null);
+	const fileInputRef = (0, import_react.useRef)(null);
+	const attachMenuRef = (0, import_react.useRef)(null);
 	const holdingRef = (0, import_react.useRef)(false);
 	const cancelledRef = (0, import_react.useRef)(false);
 	const recordingActiveRef = (0, import_react.useRef)(false);
@@ -13184,23 +14024,63 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 			onSetTyping(activeChannelId, false);
 		}, 2500);
 	}
-	function submitCurrentMessage() {
+	async function submitCurrentMessage() {
 		const trimmed = composerText.trim();
-		if (!trimmed) return;
-		onSendMessage({
-			channelId: activeChannelId,
-			content: trimmed,
-			replyToId: replyingTo?.id
-		});
-		setComposerText("");
-		setReplyingTo(null);
-		onSetTyping(activeChannelId, false);
+		if (!trimmed && !pendingAttachment || preparingFile || uploadingPct !== null) return;
+		const attachmentToSend = pendingAttachment ?? void 0;
+		const isChunked = Boolean(attachmentToSend?.chunks?.length);
+		if (isChunked) setUploadingPct(0);
+		try {
+			await onSendMessage({
+				channelId: activeChannelId,
+				content: trimmed,
+				replyToId: replyingTo?.id,
+				attachment: attachmentToSend,
+				onUploadProgress: isChunked ? (pct) => setUploadingPct(pct) : void 0
+			});
+			if (attachmentToSend?.previewUrl?.startsWith("blob:")) URL.revokeObjectURL(attachmentToSend.previewUrl);
+			setComposerText("");
+			setPendingAttachment(null);
+			setReplyingTo(null);
+			onSetTyping(activeChannelId, false);
+		} catch (err) {
+			showVoiceNotice(err instanceof Error ? err.message : "Dosya gönderilemedi.");
+		} finally {
+			setUploadingPct(null);
+		}
 	}
 	function handleKeyDown(e) {
 		if (e.key === "Enter" && !e.shiftKey) {
 			e.preventDefault();
 			submitCurrentMessage();
 		}
+	}
+	function clearPendingAttachment() {
+		if (pendingAttachment?.previewUrl?.startsWith("blob:")) URL.revokeObjectURL(pendingAttachment.previewUrl);
+		setPendingAttachment(null);
+	}
+	async function handleFileSelected(file) {
+		if (!file) return;
+		setAttachMenuOpen(false);
+		setPreparingFile(true);
+		try {
+			const prepared = await prepareAttachmentFromFile(file);
+			setPendingAttachment((prev) => {
+				if (prev?.previewUrl?.startsWith("blob:")) URL.revokeObjectURL(prev.previewUrl);
+				return prepared;
+			});
+		} catch (err) {
+			showVoiceNotice(err instanceof Error ? err.message : "Dosya hazırlanamadı.");
+		} finally {
+			setPreparingFile(false);
+		}
+	}
+	function openFilePicker(acceptAttr) {
+		setAttachMenuOpen(false);
+		if (!fileInputRef.current) return;
+		fileInputRef.current.accept = acceptAttr;
+		fileInputRef.current.value = "";
+		fileInputRef.current.click();
 	}
 	function handleCreatePoll(question, options) {
 		onSendMessage({
@@ -13357,6 +14237,21 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 			stopMediaResources();
 		};
 	}, []);
+	(0, import_react.useEffect)(() => {
+		if (!attachMenuOpen) return;
+		const handleOutsideClick = (event) => {
+			if (attachMenuRef.current && !attachMenuRef.current.contains(event.target)) setAttachMenuOpen(false);
+		};
+		const handleEscape = (event) => {
+			if (event.key === "Escape") setAttachMenuOpen(false);
+		};
+		document.addEventListener("mousedown", handleOutsideClick);
+		document.addEventListener("keydown", handleEscape);
+		return () => {
+			document.removeEventListener("mousedown", handleOutsideClick);
+			document.removeEventListener("keydown", handleEscape);
+		};
+	}, [attachMenuOpen]);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "h-screen w-full flex bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-hidden",
 		children: [
@@ -13379,8 +14274,30 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 				onLeaveRoom
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
-				className: "flex-1 flex flex-col min-w-0 h-full",
+				onDragOver: (e) => {
+					if (e.dataTransfer?.types?.includes("Files")) {
+						e.preventDefault();
+						setDragOver(true);
+					}
+				},
+				onDragLeave: (e) => {
+					if (e.currentTarget === e.target) setDragOver(false);
+				},
+				onDrop: (e) => {
+					e.preventDefault();
+					setDragOver(false);
+					const dropped = e.dataTransfer?.files?.[0];
+					if (dropped) handleFileSelected(dropped);
+				},
+				className: "relative flex-1 flex flex-col min-w-0 h-full",
 				children: [
+					dragOver && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "absolute inset-0 z-30 bg-indigo-600/10 backdrop-blur-[1px] border-2 border-dashed border-indigo-500 flex items-center justify-center pointer-events-none",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "px-5 py-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 text-sm font-medium text-indigo-700 dark:text-indigo-300 shadow-sm",
+							children: "Fotoğraf, video, ses, PDF veya APK göndermek için bırakın"
+						})
+					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", {
 						className: "h-14 px-4 sm:px-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 flex items-center justify-between gap-4 shrink-0",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -13539,7 +14456,7 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 										]
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 										className: "text-slate-700 dark:text-slate-300 break-words",
-										children: pm.content || (pm.audio ? `Sesli mesaj (${formatDurationSec(pm.audio.durationSec)})` : "")
+										children: pm.content || (pm.audio ? `Sesli mesaj (${formatDurationSec(pm.audio.durationSec)})` : pm.attachment ? `${getAttachmentCategoryLabel(pm.attachment.category)}: ${pm.attachment.name}` : "")
 									})]
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 									type: "button",
@@ -13593,7 +14510,8 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 								onDelete: onDeleteMessage,
 								onReact: onReactMessage,
 								onPin: onPinMessage,
-								onVotePoll
+								onVotePoll,
+								onLoadAttachmentUrl
 							})] }, msg.id);
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { ref: messagesEndRef })]
 					}),
@@ -13618,7 +14536,7 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 										" ",
 										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 											className: "text-slate-500 dark:text-slate-400 truncate",
-											children: replyingTo.content || (replyingTo.audio ? `Sesli mesaj (${formatDurationSec(replyingTo.audio.durationSec)})` : "")
+											children: replyingTo.content || (replyingTo.audio ? `Sesli mesaj (${formatDurationSec(replyingTo.audio.durationSec)})` : replyingTo.attachment ? `${getAttachmentCategoryLabel(replyingTo.attachment.category)}: ${replyingTo.attachment.name}` : "")
 										})
 									]
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
@@ -13635,9 +14553,64 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: voiceNotice }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 									type: "button",
 									onClick: () => setVoiceNotice(null),
-									"aria-label": "Sesli mesaj uyarısını kapat",
+									"aria-label": "Uyarıyı kapat",
 									className: "p-0.5 rounded hover:bg-amber-100 dark:hover:bg-amber-900/50 cursor-pointer shrink-0",
 									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-3.5 h-3.5" })
+								})]
+							}),
+							preparingFile && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "mb-2 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-xs text-slate-600 dark:text-slate-300",
+								children: "Dosya hazırlanıyor..."
+							}),
+							pendingAttachment && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								"data-testid": "staged-attachment-card",
+								className: "mb-2 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex items-center justify-between gap-3",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center gap-3 min-w-0 flex-1",
+									children: [pendingAttachment.category === "image" && pendingAttachment.previewUrl ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+										src: pendingAttachment.previewUrl,
+										alt: pendingAttachment.name,
+										className: "w-11 h-11 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+									}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "w-10 h-10 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0",
+										children: pendingAttachment.category === "video" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Film, { className: "w-5 h-5" }) : pendingAttachment.category === "audio" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileAudio, { className: "w-5 h-5" }) : pendingAttachment.category === "pdf" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, { className: "w-5 h-5" }) : pendingAttachment.category === "apk" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Package, { className: "w-5 h-5" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(File, { className: "w-5 h-5" })
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "min-w-0 flex-1",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+												className: "text-xs font-semibold text-slate-900 dark:text-slate-100 truncate",
+												children: pendingAttachment.name
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+												className: "text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums",
+												children: [
+													getAttachmentCategoryLabel(pendingAttachment.category),
+													" ·",
+													" ",
+													formatFileSize(pendingAttachment.sizeBytes)
+												]
+											}),
+											uploadingPct !== null && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "mt-1.5 flex items-center gap-2",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+													className: "flex-1 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden",
+													children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+														className: "h-full bg-indigo-600 dark:bg-indigo-400 transition-[width] duration-150",
+														style: { width: `${uploadingPct}%` }
+													})
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+													className: "text-[11px] font-mono tabular-nums text-indigo-600 dark:text-indigo-400 shrink-0",
+													children: ["%", uploadingPct]
+												})]
+											})
+										]
+									})]
+								}), uploadingPct === null && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: clearPendingAttachment,
+									"aria-label": "Seçilen dosyayı kaldır",
+									className: "p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer shrink-0",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
 								})]
 							}),
 							isRecording && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -13663,6 +14636,15 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 									children: "İptal"
 								})]
 							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								ref: fileInputRef,
+								type: "file",
+								"data-testid": "attachment-file-input",
+								onChange: (e) => {
+									handleFileSelected(e.target.files?.[0]);
+								},
+								className: "hidden"
+							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 								onSubmit: (e) => {
 									e.preventDefault();
@@ -13670,6 +14652,65 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 								},
 								className: "flex items-end gap-1.5 sm:gap-2",
 								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										ref: attachMenuRef,
+										className: "relative shrink-0",
+										children: [attachMenuOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											role: "menu",
+											"aria-label": "Dosya türü seçin",
+											className: "absolute bottom-12 left-0 z-30 w-52 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg p-1.5 space-y-0.5",
+											children: [
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+													type: "button",
+													role: "menuitem",
+													onClick: () => openFilePicker("image/*"),
+													className: "w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer",
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Image$1, { className: "w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Fotoğraf" })]
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+													type: "button",
+													role: "menuitem",
+													onClick: () => openFilePicker("video/*"),
+													className: "w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer",
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Film, { className: "w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Video" })]
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+													type: "button",
+													role: "menuitem",
+													onClick: () => openFilePicker("audio/*"),
+													className: "w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer",
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileAudio, { className: "w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Ses Dosyası" })]
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+													type: "button",
+													role: "menuitem",
+													onClick: () => openFilePicker(".pdf,application/pdf"),
+													className: "w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer",
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, { className: "w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "PDF Belgesi" })]
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+													type: "button",
+													role: "menuitem",
+													onClick: () => openFilePicker(".apk,application/vnd.android.package-archive,*/*"),
+													className: "w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer",
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Package, { className: "w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "APK / Tüm Dosyalar" })]
+												})
+											]
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+											type: "button",
+											"data-testid": "attach-file-btn",
+											onClick: () => setAttachMenuOpen((v) => !v),
+											"aria-expanded": attachMenuOpen,
+											"aria-haspopup": "menu",
+											"aria-label": "Dosya veya medya ekle",
+											title: "Fotoğraf, video, ses, PDF veya APK ekle",
+											className: `h-10 px-2.5 sm:px-3 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${attachMenuOpen || pendingAttachment ? "border-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300" : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"}`,
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Paperclip, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "hidden md:inline",
+												children: "Dosya"
+											})]
+										})]
+									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 										type: "button",
 										onClick: () => setPollModalOpen(true),
@@ -13677,7 +14718,7 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 										title: "Anket oluştur",
 										className: "h-10 px-2.5 sm:px-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChartColumn, { className: "w-4 h-4 text-slate-500 dark:text-slate-400" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "hidden sm:inline",
+											className: "hidden md:inline",
 											children: "Anket"
 										})]
 									}),
@@ -13693,9 +14734,16 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 											value: composerText,
 											onChange: (e) => handleComposerChange(e.target.value),
 											onKeyDown: handleKeyDown,
-											placeholder: `#${getActiveChannelHeading()} kanalına mesaj yazın...`,
+											onPaste: (e) => {
+												const files = e.clipboardData?.files;
+												if (files && files.length > 0 && files[0].type.startsWith("image/")) {
+													e.preventDefault();
+													handleFileSelected(files[0]);
+												}
+											},
+											placeholder: pendingAttachment ? "Açıklama ekle..." : `#${getActiveChannelHeading()} kanalına yaz...`,
 											maxLength: 2e3,
-											className: "block w-full h-10 min-h-[40px] max-h-32 px-3.5 py-2.5 leading-5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 resize-none focus:outline-none focus:ring-2 focus:ring-indigo-600"
+											className: "block w-full h-10 min-h-[40px] max-h-32 px-3 sm:px-3.5 py-2.5 leading-5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 placeholder:truncate resize-none focus:outline-none focus:ring-2 focus:ring-indigo-600"
 										})]
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
@@ -13721,20 +14769,20 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 										onContextMenu: (e) => e.preventDefault(),
 										"aria-label": "Sesli mesaj göndermek için basılı tutun",
 										title: "Basılı tutarak sesli mesaj gönder",
-										className: `h-10 px-3 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors shrink-0 select-none touch-none cursor-pointer ${isRecording ? "border-rose-500 bg-rose-600 text-white" : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"}`,
+										className: `h-10 px-2.5 sm:px-3 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors shrink-0 select-none touch-none cursor-pointer ${isRecording ? "border-rose-500 bg-rose-600 text-white" : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"}`,
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Mic, { className: `w-4 h-4 ${isRecording ? "text-white" : "text-slate-500 dark:text-slate-400"}` }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "hidden sm:inline",
+											className: "hidden md:inline",
 											children: isRecording ? "Bırak" : "Ses"
 										})]
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 										type: "submit",
-										disabled: !composerText.trim(),
+										disabled: !composerText.trim() && !pendingAttachment || preparingFile || uploadingPct !== null,
 										"aria-label": "Mesaj gönder",
 										className: "h-10 px-3 sm:px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 text-white text-xs font-medium flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Send, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 											className: "hidden sm:inline",
-											children: "Gönder"
+											children: uploadingPct !== null ? `%${uploadingPct}` : "Gönder"
 										})]
 									})
 								]
@@ -51135,6 +52183,7 @@ function mapMessageDoc(data) {
 	const pollOptions = Array.isArray(data.pollOptions) ? data.pollOptions : [];
 	const hasAudio = Boolean(data.hasAudio);
 	const audioData = typeof data.audioData === "string" ? data.audioData : "";
+	const hasAttachment = Boolean(data.hasAttachment);
 	const edited = Boolean(data.edited);
 	return {
 		id: String(data.id ?? ""),
@@ -51156,6 +52205,15 @@ function mapMessageDoc(data) {
 		audio: hasAudio && audioData ? {
 			dataUrl: audioData,
 			durationSec: Math.max(1, Math.min(120, Math.round(Number(data.audioDuration ?? 1))))
+		} : void 0,
+		attachment: hasAttachment ? {
+			fileId: typeof data.attachmentFileId === "string" && data.attachmentFileId ? data.attachmentFileId : void 0,
+			name: String(data.attachmentName ?? "dosya"),
+			mimeType: String(data.attachmentMime ?? "application/octet-stream"),
+			category: data.attachmentCategory || "file",
+			sizeBytes: Math.max(0, Number(data.attachmentSize ?? 0)),
+			chunkCount: Math.max(0, Number(data.attachmentChunkCount ?? 0)),
+			inlineDataUrl: typeof data.attachmentInlineData === "string" && data.attachmentInlineData ? data.attachmentInlineData : void 0
 		} : void 0
 	};
 }
@@ -51288,6 +52346,14 @@ async function createRoom(params) {
 			hasAudio: false,
 			audioData: "",
 			audioDuration: 0,
+			hasAttachment: false,
+			attachmentFileId: "",
+			attachmentName: "",
+			attachmentMime: "",
+			attachmentCategory: "",
+			attachmentSize: 0,
+			attachmentChunkCount: 0,
+			attachmentInlineData: "",
 			createdAt: serverTimestamp(),
 			updatedAt: serverTimestamp()
 		});
@@ -51458,32 +52524,129 @@ async function sendFirestoreMessage(params) {
 	if (normalizedAudioUrl.length > 5e5) throw new RoomBusinessError("Ses kaydı boyutu sınırı aşıyor. Lütfen daha kısa bir kayıt gönderin.");
 	const hasAudio = Boolean(normalizedAudioUrl);
 	const audioDuration = hasAudio ? Math.max(1, Math.min(120, Math.round(params.audio?.durationSec ?? 1))) : 0;
-	if (!cleanContent && !hasPoll && !hasAudio) return;
+	const att = params.attachment;
+	const hasAttachment = Boolean(att);
+	let attachmentFileId = "";
+	let attachmentName = "";
+	let attachmentMime = "";
+	let attachmentCategory = "";
+	let attachmentSize = 0;
+	let attachmentChunkCount = 0;
+	let attachmentInlineData = "";
+	if (att) {
+		attachmentName = sanitizeAttachmentName(att.name);
+		attachmentMime = normalizeMimeType(att.mimeType);
+		attachmentCategory = att.category;
+		attachmentSize = Math.max(1, Math.min(MAX_ATTACHMENT_BYTES, Math.round(att.sizeBytes)));
+		if (att.chunks && att.chunks.length > 0) {
+			if (!att.fileId || att.fileId.length < 4 || att.chunks.length > 64) throw new RoomBusinessError("Dosya parçaları geçersiz.");
+			attachmentFileId = att.fileId;
+			attachmentChunkCount = att.chunks.length;
+		} else if (att.inlineDataUrl) {
+			const normalizedInline = normalizeInlineDataUrl(att.inlineDataUrl, attachmentMime);
+			if (!normalizedInline || normalizedInline.length > 5e5) throw new RoomBusinessError("Dosya boyutu veya biçimi desteklenmiyor.");
+			attachmentInlineData = normalizedInline;
+		} else throw new RoomBusinessError("Ek dosya içeriği bulunamadı.");
+	}
+	if (!cleanContent && !hasPoll && !hasAudio && !hasAttachment) return;
+	const messagePayload = {
+		id: params.id,
+		channelId: params.channelId,
+		senderId: params.senderId,
+		senderName: params.senderName.slice(0, 24),
+		senderColor: params.senderColor,
+		content: cleanContent || cleanQuestion,
+		replyToId: params.replyToId ?? "",
+		edited: false,
+		deleted: false,
+		pinned: false,
+		reactions: {},
+		hasPoll,
+		pollQuestion: cleanQuestion,
+		pollOptions: cleanOptions,
+		hasAudio,
+		audioData: normalizedAudioUrl,
+		audioDuration,
+		hasAttachment,
+		attachmentFileId,
+		attachmentName,
+		attachmentMime,
+		attachmentCategory,
+		attachmentSize,
+		attachmentChunkCount,
+		attachmentInlineData,
+		createdAt: serverTimestamp(),
+		updatedAt: serverTimestamp()
+	};
 	try {
-		await setDoc(doc(db, "rooms", cleanCode, "messages", params.id), {
-			id: params.id,
-			channelId: params.channelId,
-			senderId: params.senderId,
-			senderName: params.senderName.slice(0, 24),
-			senderColor: params.senderColor,
-			content: cleanContent || cleanQuestion,
-			replyToId: params.replyToId ?? "",
-			edited: false,
-			deleted: false,
-			pinned: false,
-			reactions: {},
-			hasPoll,
-			pollQuestion: cleanQuestion,
-			pollOptions: cleanOptions,
-			hasAudio,
-			audioData: normalizedAudioUrl,
-			audioDuration,
-			createdAt: serverTimestamp(),
-			updatedAt: serverTimestamp()
-		});
+		if (att?.chunks && att.chunks.length > 0) {
+			const chunks = att.chunks;
+			const BATCH_CHUNK_SIZE = 8;
+			let uploaded = 0;
+			for (let start = 0; start < chunks.length; start += BATCH_CHUNK_SIZE) {
+				const batch = writeBatch(db);
+				if (start === 0) batch.set(doc(db, "rooms", cleanCode, "files", attachmentFileId), {
+					id: attachmentFileId,
+					senderId: params.senderId,
+					fileName: attachmentName,
+					mimeType: attachmentMime,
+					category: attachmentCategory,
+					byteSize: attachmentSize,
+					totalChunks: chunks.length,
+					createdAt: serverTimestamp()
+				});
+				const slice = chunks.slice(start, start + BATCH_CHUNK_SIZE);
+				for (let offset = 0; offset < slice.length; offset += 1) {
+					const chunkIdx = start + offset;
+					batch.set(doc(db, "rooms", cleanCode, "files", attachmentFileId, "chunks", String(chunkIdx)), {
+						index: chunkIdx,
+						data: slice[offset],
+						createdAt: serverTimestamp()
+					});
+				}
+				if (start + BATCH_CHUNK_SIZE >= chunks.length) batch.set(doc(db, "rooms", cleanCode, "messages", params.id), messagePayload);
+				await batch.commit();
+				uploaded += slice.length;
+				params.onUploadProgress?.(Math.min(100, Math.round(uploaded / chunks.length * 100)));
+			}
+			return;
+		}
+		await setDoc(doc(db, "rooms", cleanCode, "messages", params.id), messagePayload);
+		params.onUploadProgress?.(100);
 	} catch (error) {
 		handleFirestoreError(error, OperationType.CREATE, path);
 	}
+}
+async function downloadFirestoreAttachment(params) {
+	const cached = getCachedAttachmentUrl(params.fileId);
+	if (cached) {
+		params.onProgress?.(100);
+		return cached;
+	}
+	const cleanCode = normalizeRoomCode(params.roomCode);
+	const total = Math.max(1, params.chunkCount);
+	const orderedChunks = new Array(total);
+	let completed = 0;
+	const WAVE_SIZE = 4;
+	for (let start = 0; start < total; start += WAVE_SIZE) {
+		const indices = Array.from({ length: Math.min(WAVE_SIZE, total - start) }, (_, offset) => start + offset);
+		await Promise.all(indices.map(async (idx) => {
+			const path = `rooms/${cleanCode}/files/${params.fileId}/chunks/${idx}`;
+			try {
+				const snap = await getDoc(doc(db, "rooms", cleanCode, "files", params.fileId, "chunks", String(idx)));
+				if (!snap.exists()) throw new RoomBusinessError("Dosya parçası bulunamadı veya silinmiş.");
+				orderedChunks[idx] = String(snap.data().data ?? "");
+				completed += 1;
+				params.onProgress?.(Math.min(100, Math.round(completed / total * 100)));
+			} catch (error) {
+				if (error instanceof RoomBusinessError) throw error;
+				handleFirestoreError(error, OperationType.GET, path);
+			}
+		}));
+	}
+	const blobUrl = chunksToBlobUrl(orderedChunks, params.mimeType);
+	setCachedAttachmentUrl(params.fileId, blobUrl);
+	return blobUrl;
 }
 async function editFirestoreMessage(roomCode, messageId, content) {
 	const cleanCode = normalizeRoomCode(roomCode);
@@ -51504,15 +52667,38 @@ async function deleteFirestoreMessage(roomCode, messageId) {
 	const cleanCode = normalizeRoomCode(roomCode);
 	const path = `rooms/${cleanCode}/messages/${messageId}`;
 	try {
-		await updateDoc(doc(db, "rooms", cleanCode, "messages", messageId), {
+		const msgRef = doc(db, "rooms", cleanCode, "messages", messageId);
+		const snap = await getDoc(msgRef);
+		const prevData = snap.exists() ? snap.data() : null;
+		const prevFileId = prevData && typeof prevData.attachmentFileId === "string" ? prevData.attachmentFileId : "";
+		const prevChunkCount = prevData && typeof prevData.attachmentChunkCount === "number" ? prevData.attachmentChunkCount : 0;
+		await updateDoc(msgRef, {
 			deleted: true,
 			pinned: false,
 			content: "",
 			hasAudio: false,
 			audioData: "",
 			audioDuration: 0,
+			hasAttachment: false,
+			attachmentFileId: "",
+			attachmentName: "",
+			attachmentMime: "",
+			attachmentCategory: "",
+			attachmentSize: 0,
+			attachmentChunkCount: 0,
+			attachmentInlineData: "",
 			updatedAt: serverTimestamp()
 		});
+		if (prevFileId && prevChunkCount > 0) try {
+			const BATCH_LIMIT = 40;
+			for (let start = 0; start < prevChunkCount; start += BATCH_LIMIT) {
+				const batch = writeBatch(db);
+				const end = Math.min(prevChunkCount, start + BATCH_LIMIT);
+				for (let i = start; i < end; i += 1) batch.delete(doc(db, "rooms", cleanCode, "files", prevFileId, "chunks", String(i)));
+				if (end >= prevChunkCount) batch.delete(doc(db, "rooms", cleanCode, "files", prevFileId));
+				await batch.commit();
+			}
+		} catch {}
 	} catch (error) {
 		handleFirestoreError(error, OperationType.UPDATE, path);
 	}
@@ -52129,43 +53315,70 @@ function useChatSocket(session, onInvalidSession) {
 		messages,
 		session
 	]);
-	const sendMessage = (0, import_react.useCallback)((payload) => {
+	const sendMessage = (0, import_react.useCallback)(async (payload) => {
 		if (!session) return;
 		const id = `msg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
-		const optimisticMsg = {
-			id,
-			channelId: payload.channelId,
-			senderId: session.memberId,
-			senderName: session.memberName,
-			senderColor: session.color,
-			content: payload.content.trim() || payload.poll?.question || "",
-			createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-			replyToId: payload.replyToId,
-			reactions: {},
-			poll: payload.poll ? {
-				question: payload.poll.question,
-				options: payload.poll.options.map((label, idx) => ({
-					id: `opt_${idx + 1}`,
-					label,
-					voterIds: []
-				}))
-			} : void 0,
-			audio: payload.audio
-		};
-		setMessages((prev) => upsertMessage(prev, optimisticMsg));
-		sendFirestoreMessage({
+		if (!Boolean(payload.attachment?.chunks?.length)) {
+			const optimisticMsg = {
+				id,
+				channelId: payload.channelId,
+				senderId: session.memberId,
+				senderName: session.memberName,
+				senderColor: session.color,
+				content: payload.content.trim() || payload.poll?.question || "",
+				createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+				replyToId: payload.replyToId,
+				reactions: {},
+				poll: payload.poll ? {
+					question: payload.poll.question,
+					options: payload.poll.options.map((label, idx) => ({
+						id: `opt_${idx + 1}`,
+						label,
+						voterIds: []
+					}))
+				} : void 0,
+				audio: payload.audio,
+				attachment: payload.attachment ? {
+					fileId: payload.attachment.fileId || void 0,
+					name: payload.attachment.name,
+					mimeType: payload.attachment.mimeType,
+					category: payload.attachment.category,
+					sizeBytes: payload.attachment.sizeBytes,
+					chunkCount: payload.attachment.chunkCount,
+					inlineDataUrl: payload.attachment.inlineDataUrl
+				} : void 0
+			};
+			setMessages((prev) => upsertMessage(prev, optimisticMsg));
+		}
+		try {
+			await sendFirestoreMessage({
+				roomCode: session.roomCode,
+				id,
+				channelId: payload.channelId,
+				senderId: session.memberId,
+				senderName: session.memberName,
+				senderColor: session.color,
+				content: payload.content,
+				replyToId: payload.replyToId,
+				poll: payload.poll,
+				audio: payload.audio,
+				attachment: payload.attachment,
+				onUploadProgress: payload.onUploadProgress
+			});
+		} catch (err) {
+			const message = err instanceof Error ? err.message : "Mesaj gönderilemedi.";
+			setSocketError(message);
+			throw err;
+		}
+	}, [session]);
+	const loadAttachmentUrl = (0, import_react.useCallback)(async (params) => {
+		if (!session) throw new Error("Oturum bulunamadı.");
+		return downloadFirestoreAttachment({
 			roomCode: session.roomCode,
-			id,
-			channelId: payload.channelId,
-			senderId: session.memberId,
-			senderName: session.memberName,
-			senderColor: session.color,
-			content: payload.content,
-			replyToId: payload.replyToId,
-			poll: payload.poll,
-			audio: payload.audio
-		}).catch((err) => {
-			setSocketError(err.message || "Mesaj gönderilemedi.");
+			fileId: params.fileId,
+			chunkCount: params.chunkCount,
+			mimeType: params.mimeType,
+			onProgress: params.onProgress
 		});
 	}, [session]);
 	const editMessage = (0, import_react.useCallback)((messageId, content) => {
@@ -52226,6 +53439,7 @@ function useChatSocket(session, onInvalidSession) {
 		socketError,
 		clearSocketError: (0, import_react.useCallback)(() => setSocketError(null), []),
 		sendMessage,
+		loadAttachmentUrl,
 		editMessage,
 		deleteMessage,
 		reactMessage,
@@ -52319,7 +53533,7 @@ function App() {
 		queryRoom,
 		handleSessionReady
 	]);
-	const { room, typingByChannel, connectionState, socketError, clearSocketError, sendMessage, editMessage, deleteMessage, reactMessage, pinMessage, votePoll, setTyping, createChannel, openDm, lastOpenedChannelId } = useChatSocket(session, handleInvalidSession);
+	const { room, typingByChannel, connectionState, socketError, clearSocketError, sendMessage, loadAttachmentUrl, editMessage, deleteMessage, reactMessage, pinMessage, votePoll, setTyping, createChannel, openDm, lastOpenedChannelId } = useChatSocket(session, handleInvalidSession);
 	async function handleLeaveRoom() {
 		if (!session) return;
 		const current = session;
@@ -52367,6 +53581,7 @@ function App() {
 		onToggleDarkMode: () => setDarkMode((d) => !d),
 		onClearSocketError: clearSocketError,
 		onSendMessage: sendMessage,
+		onLoadAttachmentUrl: loadAttachmentUrl,
 		onEditMessage: editMessage,
 		onDeleteMessage: deleteMessage,
 		onReactMessage: reactMessage,

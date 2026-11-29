@@ -2,12 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   castPollVote,
+  classifyAttachmentFile,
   filterMessages,
   formatDurationSec,
+  formatFileSize,
   getDmChannelId,
   getVisibleChannelsForMember,
   joinOrReconnectMember,
   normalizeAudioDataUrl,
+  normalizeInlineDataUrl,
   normalizeRoomCode,
   sanitizeChannelSlug,
   toggleReaction,
@@ -189,5 +192,64 @@ test('normalizeAudioDataUrl strips codec params and formatDurationSec formats mm
   assert.equal(formatDurationSec(0), '0:00');
   assert.equal(formatDurationSec(9), '0:09');
   assert.equal(formatDurationSec(75), '1:15');
+});
+
+test('classifyAttachmentFile, formatFileSize, and attachment search work for apk, pdf, video, photo, audio', () => {
+  assert.deepEqual(classifyAttachmentFile('altili-v2.apk', ''), {
+    category: 'apk',
+    mimeType: 'application/vnd.android.package-archive',
+  });
+  assert.deepEqual(classifyAttachmentFile('rapor.pdf', 'application/pdf'), {
+    category: 'pdf',
+    mimeType: 'application/pdf',
+  });
+  assert.deepEqual(classifyAttachmentFile('tatil.MOV', 'video/quicktime'), {
+    category: 'video',
+    mimeType: 'video/quicktime',
+  });
+  assert.deepEqual(classifyAttachmentFile('foto.JPG', ''), {
+    category: 'image',
+    mimeType: 'image/jpeg',
+  });
+  assert.deepEqual(classifyAttachmentFile('muzik.mp3', ''), {
+    category: 'audio',
+    mimeType: 'audio/mpeg',
+  });
+  assert.deepEqual(classifyAttachmentFile('arsiv.zip', 'application/zip'), {
+    category: 'file',
+    mimeType: 'application/zip',
+  });
+
+  assert.equal(formatFileSize(512), '512 B');
+  assert.equal(formatFileSize(2048), '2.0 KB');
+  assert.equal(formatFileSize(5 * 1024 * 1024), '5.0 MB');
+  assert.equal(
+    normalizeInlineDataUrl('data:image/jpeg;charset=utf-8;base64,AAAA', 'image/jpeg'),
+    'data:image/jpeg;base64,AAAA',
+  );
+
+  const msgs: Message[] = [
+    {
+      id: 'a1',
+      channelId: 'genel',
+      senderId: 'm_1',
+      senderName: 'Ahmet',
+      senderColor: 'indigo',
+      content: '',
+      createdAt: '2026-11-28T10:00:00.000Z',
+      reactions: {},
+      attachment: {
+        name: 'altili-release.apk',
+        mimeType: 'application/vnd.android.package-archive',
+        category: 'apk',
+        sizeBytes: 4200000,
+        chunkCount: 12,
+        fileId: 'file_abc123',
+      },
+    },
+  ];
+  assert.equal(filterMessages(msgs, 'genel', 'apk').length, 1);
+  assert.equal(filterMessages(msgs, 'genel', 'release').length, 1);
+  assert.equal(filterMessages(msgs, 'genel', 'pdf').length, 0);
 });
 

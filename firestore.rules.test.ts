@@ -45,4 +45,12 @@ test('Dirty Dozen security invariants are enforced in firestore.rules', () => {
   // 13. Voice message size & data URL bounds
   assert.match(rulesSource, /data\.audioData\.size\(\) <= 500000/);
   assert.match(rulesSource, /data\.audioDuration >= 0 && data\.audioDuration <= 120/);
+
+  // 14. Attachment size, chunk limits, and non-enumeration
+  assert.match(rulesSource, /function isValidFileMeta/);
+  assert.match(rulesSource, /function isValidFileChunk/);
+  assert.match(rulesSource, /data\.attachmentSize <= 20971520/);
+  assert.match(rulesSource, /data\.byteSize <= 20971520/);
+  assert.match(rulesSource, /data\.totalChunks <= 64/);
+  assert.match(rulesSource, /match \/files\/\{fileId\}[\s\S]*allow list:\s*if false;/);
 });

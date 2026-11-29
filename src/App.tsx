@@ -117,6 +117,7 @@ export default function App() {
     socketError,
     clearSocketError,
     sendMessage,
+    loadAttachmentUrl,
     editMessage,
     deleteMessage,
     reactMessage,
@@ -186,6 +187,7 @@ export default function App() {
       onToggleDarkMode={() => setDarkMode((d) => !d)}
       onClearSocketError={clearSocketError}
       onSendMessage={sendMessage}
+      onLoadAttachmentUrl={loadAttachmentUrl}
       onEditMessage={editMessage}
       onDeleteMessage={deleteMessage}
       onReactMessage={reactMessage}
