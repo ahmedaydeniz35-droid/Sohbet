@@ -11536,6 +11536,67 @@ var ArrowRight = createLucideIcon("arrow-right", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var BellOff = createLucideIcon("bell-off", [
+	["path", {
+		d: "M10.268 21a2 2 0 0 0 3.464 0",
+		key: "vwvbt9"
+	}],
+	["path", {
+		d: "M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742",
+		key: "178tsu"
+	}],
+	["path", {
+		d: "m2 2 20 20",
+		key: "1ooewy"
+	}],
+	["path", {
+		d: "M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05",
+		key: "1hqiys"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var BellRing = createLucideIcon("bell-ring", [
+	["path", {
+		d: "M10.268 21a2 2 0 0 0 3.464 0",
+		key: "vwvbt9"
+	}],
+	["path", {
+		d: "M22 8c0-2.3-.8-4.3-2-6",
+		key: "5bb3ad"
+	}],
+	["path", {
+		d: "M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326",
+		key: "11g9vi"
+	}],
+	["path", {
+		d: "M4 2C2.8 3.7 2 5.7 2 8",
+		key: "tap9e0"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Bell = createLucideIcon("bell", [["path", {
+	d: "M10.268 21a2 2 0 0 0 3.464 0",
+	key: "vwvbt9"
+}], ["path", {
+	d: "M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326",
+	key: "11g9vi"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var ChartColumn = createLucideIcon("chart-column", [
 	["path", {
 		d: "M3 3v16a2 2 0 0 0 2 2h16",
@@ -12435,6 +12496,46 @@ function getInitials(name) {
 	if (parts.length === 1) return parts[0].slice(0, 2).toLocaleUpperCase("tr-TR");
 	return (parts[0][0] + parts[parts.length - 1][0]).toLocaleUpperCase("tr-TR");
 }
+function isMemberDmChannel(channelId, memberId) {
+	if (!channelId.startsWith("dm_")) return false;
+	return channelId.startsWith(`dm_${memberId}__`) || channelId.endsWith(`__${memberId}`);
+}
+function formatMessageNotificationPreview(message, channelName) {
+	const channelLabel = message.channelId.startsWith("dm_") ? "Özel Mesaj" : `#${channelName || message.channelId}`;
+	const title = `${message.senderName} · ${channelLabel}`;
+	const trimmed = message.content.trim();
+	if (message.audio) return {
+		title,
+		body: `Sesli mesaj (${formatDurationSec(message.audio.durationSec)})`
+	};
+	if (message.attachment) {
+		const label = getAttachmentCategoryLabel(message.attachment.category);
+		const prefix = message.attachment.name ? `${label}: ${message.attachment.name}` : label;
+		return {
+			title,
+			body: trimmed ? `${prefix} — ${trimmed}` : prefix
+		};
+	}
+	if (message.poll) return {
+		title,
+		body: `Anket: ${message.poll.question}`
+	};
+	return {
+		title,
+		body: trimmed || "Yeni mesaj"
+	};
+}
+function shouldNotifyForMessage(params) {
+	const { message, selfMemberId, lastSeenIso, appInForeground, activeChannelId } = params;
+	if (message.deleted) return false;
+	if (message.senderId === selfMemberId) return false;
+	if (message.channelId.startsWith("dm_") && !isMemberDmChannel(message.channelId, selfMemberId)) return false;
+	if (appInForeground && message.channelId === activeChannelId) return false;
+	const createdMs = Date.parse(message.createdAt);
+	const lastSeenMs = Date.parse(lastSeenIso);
+	if (!Number.isNaN(createdMs) && !Number.isNaN(lastSeenMs) && createdMs <= lastSeenMs) return false;
+	return true;
+}
 // src/utils/avatar.ts
 var AVATAR_STYLE = {
 	indigo: {
@@ -12635,6 +12736,803 @@ async function prepareAttachmentFromFile(file) {
 		chunkCount: chunks.length,
 		chunks,
 		previewUrl
+	};
+}
+// node_modules/@capacitor/core/dist/index.js
+/*! Capacitor: https://capacitorjs.com/ - MIT License */
+var ExceptionCode;
+(function(ExceptionCode) {
+	/**
+	* API is not implemented.
+	*
+	* This usually means the API can't be used because it is not implemented for
+	* the current platform.
+	*/
+	ExceptionCode["Unimplemented"] = "UNIMPLEMENTED";
+	/**
+	* API is not available.
+	*
+	* This means the API can't be used right now because:
+	*   - it is currently missing a prerequisite, such as network connectivity
+	*   - it requires a particular platform or browser version
+	*/
+	ExceptionCode["Unavailable"] = "UNAVAILABLE";
+})(ExceptionCode || (ExceptionCode = {}));
+var CapacitorException = class extends Error {
+	constructor(message, code, data) {
+		super(message);
+		this.message = message;
+		this.code = code;
+		this.data = data;
+	}
+};
+var getPlatformId = (win) => {
+	var _a, _b;
+	if (win === null || win === void 0 ? void 0 : win.androidBridge) return "android";
+	else if ((_b = (_a = win === null || win === void 0 ? void 0 : win.webkit) === null || _a === void 0 ? void 0 : _a.messageHandlers) === null || _b === void 0 ? void 0 : _b.bridge) return "ios";
+	else return "web";
+};
+var createCapacitor = (win) => {
+	const capCustomPlatform = win.CapacitorCustomPlatform || null;
+	const cap = win.Capacitor || {};
+	const Plugins = cap.Plugins = cap.Plugins || {};
+	const getPlatform = () => {
+		return capCustomPlatform !== null ? capCustomPlatform.name : getPlatformId(win);
+	};
+	const isNativePlatform = () => getPlatform() !== "web";
+	const isPluginAvailable = (pluginName) => {
+		const plugin = registeredPlugins.get(pluginName);
+		if (plugin === null || plugin === void 0 ? void 0 : plugin.platforms.has(getPlatform())) return true;
+		if (getPluginHeader(pluginName)) return true;
+		return false;
+	};
+	const getPluginHeader = (pluginName) => {
+		var _a;
+		return (_a = cap.PluginHeaders) === null || _a === void 0 ? void 0 : _a.find((h) => h.name === pluginName);
+	};
+	const handleError = (err) => win.console.error(err);
+	const registeredPlugins = /* @__PURE__ */ new Map();
+	const registerPlugin = (pluginName, jsImplementations = {}) => {
+		const registeredPlugin = registeredPlugins.get(pluginName);
+		if (registeredPlugin) {
+			console.warn(`Capacitor plugin "${pluginName}" already registered. Cannot register plugins twice.`);
+			return registeredPlugin.proxy;
+		}
+		const platform = getPlatform();
+		const pluginHeader = getPluginHeader(pluginName);
+		let jsImplementation;
+		const loadPluginImplementation = async () => {
+			if (!jsImplementation && platform in jsImplementations) jsImplementation = typeof jsImplementations[platform] === "function" ? jsImplementation = await jsImplementations[platform]() : jsImplementation = jsImplementations[platform];
+			else if (capCustomPlatform !== null && !jsImplementation && "web" in jsImplementations) jsImplementation = typeof jsImplementations["web"] === "function" ? jsImplementation = await jsImplementations["web"]() : jsImplementation = jsImplementations["web"];
+			return jsImplementation;
+		};
+		const createPluginMethod = (impl, prop) => {
+			var _a, _b;
+			if (pluginHeader) {
+				const methodHeader = pluginHeader === null || pluginHeader === void 0 ? void 0 : pluginHeader.methods.find((m) => prop === m.name);
+				if (methodHeader) {
+					if (methodHeader.rtype === "promise") return (options) => cap.nativePromise(pluginName, prop.toString(), options);
+					else return (options, callback) => cap.nativeCallback(pluginName, prop.toString(), options, callback);
+				} else if (impl) return (_a = impl[prop]) === null || _a === void 0 ? void 0 : _a.bind(impl);
+			} else if (impl) return (_b = impl[prop]) === null || _b === void 0 ? void 0 : _b.bind(impl);
+			else throw new CapacitorException(`"${pluginName}" plugin is not implemented on ${platform}`, ExceptionCode.Unimplemented);
+		};
+		const createPluginMethodWrapper = (prop) => {
+			let remove;
+			const wrapper = (...args) => {
+				const p = loadPluginImplementation().then((impl) => {
+					const fn = createPluginMethod(impl, prop);
+					if (fn) {
+						const p = fn(...args);
+						remove = p === null || p === void 0 ? void 0 : p.remove;
+						return p;
+					} else throw new CapacitorException(`"${pluginName}.${prop}()" is not implemented on ${platform}`, ExceptionCode.Unimplemented);
+				});
+				if (prop === "addListener") p.remove = async () => remove();
+				return p;
+			};
+			wrapper.toString = () => `${prop.toString()}() { [capacitor code] }`;
+			Object.defineProperty(wrapper, "name", {
+				value: prop,
+				writable: false,
+				configurable: false
+			});
+			return wrapper;
+		};
+		const addListener = createPluginMethodWrapper("addListener");
+		const removeListener = createPluginMethodWrapper("removeListener");
+		const addListenerNative = (eventName, callback) => {
+			const call = addListener({ eventName }, callback).then((callbackId) => callbackId);
+			const remove = async () => {
+				const callbackId = await call;
+				await removeListener({
+					eventName,
+					callbackId
+				});
+			};
+			const p = new Promise((resolve) => call.then(() => resolve({ remove })));
+			p.remove = async () => {
+				console.warn(`Using addListener() without 'await' is deprecated.`);
+				await remove();
+			};
+			return p;
+		};
+		const proxy = new Proxy({}, { get(_, prop) {
+			switch (prop) {
+				case "$$typeof": return;
+				case "toJSON": return () => ({});
+				case "addListener": return pluginHeader ? addListenerNative : addListener;
+				case "removeListener": return removeListener;
+				default: return createPluginMethodWrapper(prop);
+			}
+		} });
+		Plugins[pluginName] = proxy;
+		registeredPlugins.set(pluginName, {
+			name: pluginName,
+			proxy,
+			platforms: /* @__PURE__ */ new Set([...Object.keys(jsImplementations), ...pluginHeader ? [platform] : []])
+		});
+		return proxy;
+	};
+	if (!cap.convertFileSrc) cap.convertFileSrc = (filePath) => filePath;
+	cap.getPlatform = getPlatform;
+	cap.handleError = handleError;
+	cap.isNativePlatform = isNativePlatform;
+	cap.isPluginAvailable = isPluginAvailable;
+	cap.registerPlugin = registerPlugin;
+	cap.Exception = CapacitorException;
+	cap.DEBUG = !!cap.DEBUG;
+	cap.isLoggingEnabled = !!cap.isLoggingEnabled;
+	return cap;
+};
+var initCapacitorGlobal = (win) => win.Capacitor = createCapacitor(win);
+var Capacitor = /*#__PURE__*/ initCapacitorGlobal(typeof globalThis !== "undefined" ? globalThis : typeof self !== "undefined" ? self : typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : {});
+var registerPlugin = Capacitor.registerPlugin;
+/**
+* Base class web plugins should extend.
+*/
+var WebPlugin = class {
+	constructor() {
+		this.listeners = {};
+		this.retainedEventArguments = {};
+		this.windowListeners = {};
+	}
+	addListener(eventName, listenerFunc) {
+		let firstListener = false;
+		if (!this.listeners[eventName]) {
+			this.listeners[eventName] = [];
+			firstListener = true;
+		}
+		this.listeners[eventName].push(listenerFunc);
+		const windowListener = this.windowListeners[eventName];
+		if (windowListener && !windowListener.registered) this.addWindowListener(windowListener);
+		if (firstListener) this.sendRetainedArgumentsForEvent(eventName);
+		const remove = async () => this.removeListener(eventName, listenerFunc);
+		return Promise.resolve({ remove });
+	}
+	async removeAllListeners() {
+		this.listeners = {};
+		for (const listener in this.windowListeners) this.removeWindowListener(this.windowListeners[listener]);
+		this.windowListeners = {};
+	}
+	notifyListeners(eventName, data, retainUntilConsumed) {
+		const listeners = this.listeners[eventName];
+		if (!listeners) {
+			if (retainUntilConsumed) {
+				let args = this.retainedEventArguments[eventName];
+				if (!args) args = [];
+				args.push(data);
+				this.retainedEventArguments[eventName] = args;
+			}
+			return;
+		}
+		listeners.forEach((listener) => listener(data));
+	}
+	hasListeners(eventName) {
+		var _a;
+		return !!((_a = this.listeners[eventName]) === null || _a === void 0 ? void 0 : _a.length);
+	}
+	registerWindowListener(windowEventName, pluginEventName) {
+		this.windowListeners[pluginEventName] = {
+			registered: false,
+			windowEventName,
+			pluginEventName,
+			handler: (event) => {
+				this.notifyListeners(pluginEventName, event);
+			}
+		};
+	}
+	unimplemented(msg = "not implemented") {
+		return new Capacitor.Exception(msg, ExceptionCode.Unimplemented);
+	}
+	unavailable(msg = "not available") {
+		return new Capacitor.Exception(msg, ExceptionCode.Unavailable);
+	}
+	async removeListener(eventName, listenerFunc) {
+		const listeners = this.listeners[eventName];
+		if (!listeners) return;
+		const index = listeners.indexOf(listenerFunc);
+		if (index !== -1) this.listeners[eventName].splice(index, 1);
+		if (!this.listeners[eventName].length) this.removeWindowListener(this.windowListeners[eventName]);
+	}
+	addWindowListener(handle) {
+		window.addEventListener(handle.windowEventName, handle.handler);
+		handle.registered = true;
+	}
+	removeWindowListener(handle) {
+		if (!handle) return;
+		window.removeEventListener(handle.windowEventName, handle.handler);
+		handle.registered = false;
+	}
+	sendRetainedArgumentsForEvent(eventName) {
+		const args = this.retainedEventArguments[eventName];
+		if (!args) return;
+		delete this.retainedEventArguments[eventName];
+		args.forEach((arg) => {
+			this.notifyListeners(eventName, arg);
+		});
+	}
+};
+/******** END WEB VIEW PLUGIN ********/
+/******** COOKIES PLUGIN ********/
+/**
+* Safely web encode a string value (inspired by js-cookie)
+* @param str The string value to encode
+*/
+var encode = (str) => encodeURIComponent(str).replace(/%(2[346B]|5E|60|7C)/g, decodeURIComponent).replace(/[()]/g, escape);
+/**
+* Safely web decode a string value (inspired by js-cookie)
+* @param str The string value to decode
+*/
+var decode = (str) => str.replace(/(%[\dA-F]{2})+/gi, decodeURIComponent);
+var CapacitorCookiesPluginWeb = class extends WebPlugin {
+	async getCookies() {
+		const cookies = document.cookie;
+		const cookieMap = {};
+		cookies.split(";").forEach((cookie) => {
+			if (cookie.length <= 0) return;
+			let [key, value] = cookie.replace(/=/, "CAP_COOKIE").split("CAP_COOKIE");
+			key = decode(key).trim();
+			value = decode(value).trim();
+			cookieMap[key] = value;
+		});
+		return cookieMap;
+	}
+	async setCookie(options) {
+		try {
+			const encodedKey = encode(options.key);
+			const encodedValue = encode(options.value);
+			const expires = options.expires ? `; expires=${options.expires.replace("expires=", "")}` : "";
+			const path = (options.path || "/").replace("path=", "");
+			const domain = options.url != null && options.url.length > 0 ? `domain=${options.url}` : "";
+			document.cookie = `${encodedKey}=${encodedValue || ""}${expires}; path=${path}; ${domain};`;
+		} catch (error) {
+			return Promise.reject(error);
+		}
+	}
+	async deleteCookie(options) {
+		try {
+			document.cookie = `${options.key}=; Max-Age=0`;
+		} catch (error) {
+			return Promise.reject(error);
+		}
+	}
+	async clearCookies() {
+		try {
+			const cookies = document.cookie.split(";") || [];
+			for (const cookie of cookies) document.cookie = cookie.replace(/^ +/, "").replace(/=.*/, `=;expires=${(/* @__PURE__ */ new Date()).toUTCString()};path=/`);
+		} catch (error) {
+			return Promise.reject(error);
+		}
+	}
+	async clearAllCookies() {
+		try {
+			await this.clearCookies();
+		} catch (error) {
+			return Promise.reject(error);
+		}
+	}
+};
+registerPlugin("CapacitorCookies", { web: () => new CapacitorCookiesPluginWeb() });
+/**
+* Read in a Blob value and return it as a base64 string
+* @param blob The blob value to convert to a base64 string
+*/
+var readBlobAsBase64 = async (blob) => new Promise((resolve, reject) => {
+	const reader = new FileReader();
+	reader.onload = () => {
+		const base64String = reader.result;
+		resolve(base64String.indexOf(",") >= 0 ? base64String.split(",")[1] : base64String);
+	};
+	reader.onerror = (error) => reject(error);
+	reader.readAsDataURL(blob);
+});
+/**
+* Normalize an HttpHeaders map by lowercasing all of the values
+* @param headers The HttpHeaders object to normalize
+*/
+var normalizeHttpHeaders = (headers = {}) => {
+	const originalKeys = Object.keys(headers);
+	return Object.keys(headers).map((k) => k.toLocaleLowerCase()).reduce((acc, key, index) => {
+		acc[key] = headers[originalKeys[index]];
+		return acc;
+	}, {});
+};
+/**
+* Builds a string of url parameters that
+* @param params A map of url parameters
+* @param shouldEncode true if you should encodeURIComponent() the values (true by default)
+*/
+var buildUrlParams = (params, shouldEncode = true) => {
+	if (!params) return null;
+	return Object.entries(params).reduce((accumulator, entry) => {
+		const [key, value] = entry;
+		let encodedValue;
+		let item;
+		if (Array.isArray(value)) {
+			item = "";
+			value.forEach((str) => {
+				encodedValue = shouldEncode ? encodeURIComponent(str) : str;
+				item += `${key}=${encodedValue}&`;
+			});
+			item.slice(0, -1);
+		} else {
+			encodedValue = shouldEncode ? encodeURIComponent(value) : value;
+			item = `${key}=${encodedValue}`;
+		}
+		return `${accumulator}&${item}`;
+	}, "").substr(1);
+};
+/**
+* Build the RequestInit object based on the options passed into the initial request
+* @param options The Http plugin options
+* @param extra Any extra RequestInit values
+*/
+var buildRequestInit = (options, extra = {}) => {
+	const output = Object.assign({
+		method: options.method || "GET",
+		headers: options.headers
+	}, extra);
+	const type = normalizeHttpHeaders(options.headers)["content-type"] || "";
+	if (typeof options.data === "string") output.body = options.data;
+	else if (type.includes("application/x-www-form-urlencoded")) {
+		const params = new URLSearchParams();
+		for (const [key, value] of Object.entries(options.data || {})) params.set(key, value);
+		output.body = params.toString();
+	} else if (type.includes("multipart/form-data") || options.data instanceof FormData) {
+		const form = new FormData();
+		if (options.data instanceof FormData) options.data.forEach((value, key) => {
+			form.append(key, value);
+		});
+		else for (const key of Object.keys(options.data)) form.append(key, options.data[key]);
+		output.body = form;
+		const headers = new Headers(output.headers);
+		headers.delete("content-type");
+		output.headers = headers;
+	} else if (type.includes("application/json") || typeof options.data === "object") output.body = JSON.stringify(options.data);
+	return output;
+};
+var CapacitorHttpPluginWeb = class extends WebPlugin {
+	/**
+	* Perform an Http request given a set of options
+	* @param options Options to build the HTTP request
+	*/
+	async request(options) {
+		const requestInit = buildRequestInit(options, options.webFetchExtra);
+		const urlParams = buildUrlParams(options.params, options.shouldEncodeUrlParams);
+		const url = urlParams ? `${options.url}?${urlParams}` : options.url;
+		const response = await fetch(url, requestInit);
+		const contentType = response.headers.get("content-type") || "";
+		let { responseType = "text" } = response.ok ? options : {};
+		if (contentType.includes("application/json")) responseType = "json";
+		let data;
+		let blob;
+		switch (responseType) {
+			case "arraybuffer":
+			case "blob":
+				blob = await response.blob();
+				data = await readBlobAsBase64(blob);
+				break;
+			case "json":
+				data = await response.json();
+				break;
+			default: data = await response.text();
+		}
+		const headers = {};
+		response.headers.forEach((value, key) => {
+			headers[key] = value;
+		});
+		return {
+			data,
+			headers,
+			status: response.status,
+			url: response.url
+		};
+	}
+	/**
+	* Perform an Http GET request given a set of options
+	* @param options Options to build the HTTP request
+	*/
+	async get(options) {
+		return this.request(Object.assign(Object.assign({}, options), { method: "GET" }));
+	}
+	/**
+	* Perform an Http POST request given a set of options
+	* @param options Options to build the HTTP request
+	*/
+	async post(options) {
+		return this.request(Object.assign(Object.assign({}, options), { method: "POST" }));
+	}
+	/**
+	* Perform an Http PUT request given a set of options
+	* @param options Options to build the HTTP request
+	*/
+	async put(options) {
+		return this.request(Object.assign(Object.assign({}, options), { method: "PUT" }));
+	}
+	/**
+	* Perform an Http PATCH request given a set of options
+	* @param options Options to build the HTTP request
+	*/
+	async patch(options) {
+		return this.request(Object.assign(Object.assign({}, options), { method: "PATCH" }));
+	}
+	/**
+	* Perform an Http DELETE request given a set of options
+	* @param options Options to build the HTTP request
+	*/
+	async delete(options) {
+		return this.request(Object.assign(Object.assign({}, options), { method: "DELETE" }));
+	}
+};
+registerPlugin("CapacitorHttp", { web: () => new CapacitorHttpPluginWeb() });
+/******** END HTTP PLUGIN ********/
+/******** SYSTEM BARS PLUGIN ********/
+/**
+* Available status bar styles.
+*/
+var SystemBarsStyle;
+(function(SystemBarsStyle) {
+	/**
+	* Light system bar content on a dark background.
+	*
+	* @since 8.0.0
+	*/
+	SystemBarsStyle["Dark"] = "DARK";
+	/**
+	* For dark system bar content on a light background.
+	*
+	* @since 8.0.0
+	*/
+	SystemBarsStyle["Light"] = "LIGHT";
+	/**
+	* The style is based on the device appearance or the underlying content.
+	* If the device is using Dark mode, the system bars content will be light.
+	* If the device is using Light mode, the system bars content will be dark.
+	*
+	* @since 8.0.0
+	*/
+	SystemBarsStyle["Default"] = "DEFAULT";
+})(SystemBarsStyle || (SystemBarsStyle = {}));
+/**
+* Available system bar types.
+*/
+var SystemBarType;
+(function(SystemBarType) {
+	/**
+	* The top status bar on both Android and iOS.
+	*
+	* @since 8.0.0
+	*/
+	SystemBarType["StatusBar"] = "StatusBar";
+	/**
+	* The navigation bar (or gesture bar on iOS) on both Android and iOS.
+	*
+	* @since 8.0.0
+	*/
+	SystemBarType["NavigationBar"] = "NavigationBar";
+})(SystemBarType || (SystemBarType = {}));
+var SystemBarsPluginWeb = class extends WebPlugin {
+	async setStyle() {
+		this.unavailable("not available for web");
+	}
+	async setAnimation() {
+		this.unavailable("not available for web");
+	}
+	async show() {
+		this.unavailable("not available for web");
+	}
+	async hide() {
+		this.unavailable("not available for web");
+	}
+};
+registerPlugin("SystemBars", { web: () => new SystemBarsPluginWeb() });
+var firebase_applet_config_default = {
+	projectId: "global-fort-cbpf3",
+	appId: "1:74773110901:web:5b2acf51aae8efa3a0183c",
+	apiKey: "AIzaSyDUw62PSMq11tL35BWgU3esARv-dfYRQj4",
+	authDomain: "global-fort-cbpf3.firebaseapp.com",
+	firestoreDatabaseId: "ai-studio-altl-93e26146-c925-4034-ae61-424cdd0fae33",
+	storageBucket: "global-fort-cbpf3.firebasestorage.app",
+	messagingSenderId: "74773110901",
+	measurementId: "",
+	oAuthClientId: "74773110901-88mdob3h892g555d9dsa3mkdtts7to9e.apps.googleusercontent.com",
+	recaptchaSiteKey: ""
+};
+// src/utils/notifications.ts
+var NOTIF_ENABLED_KEY = "altili_notif_enabled_v1";
+var NOTIF_LAST_SEEN_KEY = "altili_notif_last_seen_v1";
+var AltiliNotifications = registerPlugin("AltiliNotifications");
+var swRegistrationPromise = null;
+var sharedAudioCtx = null;
+function isNativeAndroidPlatform() {
+	try {
+		return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+	} catch {
+		return false;
+	}
+}
+function readStoredNotificationsEnabled() {
+	try {
+		return localStorage.getItem(NOTIF_ENABLED_KEY) === "1";
+	} catch {
+		return false;
+	}
+}
+function writeStoredNotificationsEnabled(enabled) {
+	try {
+		localStorage.setItem(NOTIF_ENABLED_KEY, enabled ? "1" : "0");
+	} catch {}
+}
+function readLastSeenIso() {
+	try {
+		return localStorage.getItem(NOTIF_LAST_SEEN_KEY) ?? "";
+	} catch {
+		return "";
+	}
+}
+function writeLastSeenIso(iso) {
+	if (!iso) return;
+	try {
+		const prev = localStorage.getItem(NOTIF_LAST_SEEN_KEY) ?? "";
+		const prevMs = Date.parse(prev);
+		const nextMs = Date.parse(iso);
+		if (Number.isNaN(nextMs)) return;
+		if (!prev || Number.isNaN(prevMs) || nextMs > prevMs) localStorage.setItem(NOTIF_LAST_SEEN_KEY, iso);
+	} catch {}
+}
+async function registerWebServiceWorker() {
+	if (isNativeAndroidPlatform()) return null;
+	if (typeof window === "undefined" || !("serviceWorker" in navigator)) return null;
+	if (!swRegistrationPromise) swRegistrationPromise = navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => null);
+	return swRegistrationPromise;
+}
+async function getAppNotificationState() {
+	const storedEnabled = readStoredNotificationsEnabled();
+	if (isNativeAndroidPlatform()) try {
+		const status = await AltiliNotifications.getStatus();
+		return {
+			supported: true,
+			nativeAndroid: true,
+			permission: status.permissionGranted ? "granted" : "default",
+			enabled: storedEnabled && status.permissionGranted,
+			batteryOptimizationIgnored: status.batteryOptimizationIgnored
+		};
+	} catch {
+		return {
+			supported: false,
+			nativeAndroid: true,
+			permission: "unsupported",
+			enabled: false,
+			batteryOptimizationIgnored: true
+		};
+	}
+	if (typeof window === "undefined" || !("Notification" in window)) return {
+		supported: false,
+		nativeAndroid: false,
+		permission: "unsupported",
+		enabled: false,
+		batteryOptimizationIgnored: true
+	};
+	const perm = Notification.permission;
+	return {
+		supported: true,
+		nativeAndroid: false,
+		permission: perm,
+		enabled: storedEnabled && perm === "granted",
+		batteryOptimizationIgnored: true
+	};
+}
+async function enableAppNotifications(sessionParams) {
+	const lastSeenIso = sessionParams.lastSeenIso || readLastSeenIso() || (/* @__PURE__ */ new Date()).toISOString();
+	writeLastSeenIso(lastSeenIso);
+	if (isNativeAndroidPlatform()) {
+		if (!(await AltiliNotifications.requestPermission()).granted) {
+			writeStoredNotificationsEnabled(false);
+			return getAppNotificationState();
+		}
+		writeStoredNotificationsEnabled(true);
+		await syncAppNotificationSession({
+			...sessionParams,
+			lastSeenIso,
+			enabled: true
+		});
+		return getAppNotificationState();
+	}
+	if (typeof window === "undefined" || !("Notification" in window)) {
+		writeStoredNotificationsEnabled(false);
+		return getAppNotificationState();
+	}
+	await registerWebServiceWorker();
+	if ((Notification.permission === "granted" ? "granted" : await Notification.requestPermission()) === "granted") writeStoredNotificationsEnabled(true);
+	else writeStoredNotificationsEnabled(false);
+	return getAppNotificationState();
+}
+async function disableAppNotifications() {
+	writeStoredNotificationsEnabled(false);
+	if (isNativeAndroidPlatform()) try {
+		await AltiliNotifications.syncSession({
+			enabled: false,
+			projectId: firebase_applet_config_default.projectId,
+			databaseId: firebase_applet_config_default.firestoreDatabaseId,
+			apiKey: firebase_applet_config_default.apiKey,
+			roomCode: "",
+			roomName: "",
+			memberId: "",
+			memberName: "",
+			lastSeenIso: ""
+		});
+	} catch {}
+	return getAppNotificationState();
+}
+async function syncAppNotificationSession(params) {
+	if (!isNativeAndroidPlatform()) return;
+	const enabled = params.enabled ?? readStoredNotificationsEnabled();
+	const lastSeenIso = params.lastSeenIso || readLastSeenIso() || (/* @__PURE__ */ new Date()).toISOString();
+	try {
+		await AltiliNotifications.syncSession({
+			enabled,
+			projectId: firebase_applet_config_default.projectId,
+			databaseId: firebase_applet_config_default.firestoreDatabaseId,
+			apiKey: firebase_applet_config_default.apiKey,
+			roomCode: params.roomCode,
+			roomName: params.roomName || "Altılı",
+			memberId: params.memberId,
+			memberName: params.memberName,
+			lastSeenIso
+		});
+	} catch {}
+}
+async function syncAppForegroundState(params) {
+	if (params.lastSeenIso) writeLastSeenIso(params.lastSeenIso);
+	if (!isNativeAndroidPlatform()) return;
+	try {
+		await AltiliNotifications.markAppForeground({
+			foreground: params.foreground,
+			activeChannelId: params.activeChannelId,
+			lastSeenIso: params.lastSeenIso || ""
+		});
+	} catch {}
+}
+async function requestAndroidBatteryExemption() {
+	if (!isNativeAndroidPlatform()) return true;
+	try {
+		return (await AltiliNotifications.requestBatteryOptimizationExemption()).ignored;
+	} catch {
+		return false;
+	}
+}
+function playNotificationChime() {
+	if (typeof window === "undefined") return;
+	try {
+		const AudioCtx = window.AudioContext || window.webkitAudioContext;
+		if (!AudioCtx) return;
+		if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+		if (sharedAudioCtx.state === "suspended") sharedAudioCtx.resume();
+		const now = sharedAudioCtx.currentTime;
+		const osc = sharedAudioCtx.createOscillator();
+		const gain = sharedAudioCtx.createGain();
+		osc.type = "sine";
+		osc.frequency.setValueAtTime(660, now);
+		osc.frequency.exponentialRampToValueAtTime(880, now + .09);
+		gain.gain.setValueAtTime(.001, now);
+		gain.gain.exponentialRampToValueAtTime(.06, now + .02);
+		gain.gain.exponentialRampToValueAtTime(1e-4, now + .22);
+		osc.connect(gain);
+		gain.connect(sharedAudioCtx.destination);
+		osc.start(now);
+		osc.stop(now + .23);
+	} catch {}
+}
+async function showWebIncomingNotification(params) {
+	if (isNativeAndroidPlatform()) return;
+	if (typeof window === "undefined" || !("Notification" in window)) return;
+	if (Notification.permission !== "granted" || !readStoredNotificationsEnabled()) return;
+	const { title, body } = formatMessageNotificationPreview(params.message, params.channelName);
+	playNotificationChime();
+	const reg = await registerWebServiceWorker();
+	if (reg && reg.active) {
+		reg.active.postMessage({
+			type: "SHOW_NOTIFICATION",
+			title,
+			body,
+			tag: `altili-${params.message.channelId}`,
+			roomCode: params.roomCode,
+			channelId: params.message.channelId
+		});
+		return;
+	}
+	try {
+		const n = new Notification(title, {
+			body,
+			icon: "/pwa-192x192.png",
+			tag: `altili-${params.message.channelId}`
+		});
+		n.onclick = () => {
+			window.focus();
+			window.dispatchEvent(new CustomEvent("altili:open-channel", { detail: {
+				roomCode: params.roomCode,
+				channelId: params.message.channelId
+			} }));
+			n.close();
+		};
+	} catch {
+		if (reg) await reg.showNotification(title, {
+			body,
+			icon: "/pwa-192x192.png",
+			badge: "/pwa-192x192.png",
+			tag: `altili-${params.message.channelId}`,
+			data: {
+				roomCode: params.roomCode,
+				channelId: params.message.channelId
+			}
+		}).catch(() => {});
+	}
+}
+function subscribeNotificationNavigation(onNavigate) {
+	const cleanups = [];
+	const handleCustomEvent = (e) => {
+		const detail = e.detail;
+		if (detail?.channelId) onNavigate({
+			roomCode: detail.roomCode ?? "",
+			channelId: detail.channelId
+		});
+	};
+	window.addEventListener("altili:open-channel", handleCustomEvent);
+	cleanups.push(() => window.removeEventListener("altili:open-channel", handleCustomEvent));
+	if (!isNativeAndroidPlatform() && "serviceWorker" in navigator) {
+		const handleSwMessage = (event) => {
+			const data = event.data;
+			if (data && data.type === "ALTILI_OPEN_CHANNEL" && data.channelId) onNavigate({
+				roomCode: String(data.roomCode ?? ""),
+				channelId: String(data.channelId)
+			});
+		};
+		navigator.serviceWorker.addEventListener("message", handleSwMessage);
+		cleanups.push(() => navigator.serviceWorker.removeEventListener("message", handleSwMessage));
+	}
+	if (isNativeAndroidPlatform()) {
+		let listenerHandle = null;
+		AltiliNotifications.addListener("notificationOpen", (data) => {
+			if (data?.channelId) onNavigate({
+				roomCode: data.roomCode ?? "",
+				channelId: data.channelId
+			});
+		}).then((h) => {
+			listenerHandle = h;
+		});
+		AltiliNotifications.getPendingOpenRoute().then((pending) => {
+			if (pending?.channelId) onNavigate({
+				roomCode: pending.roomCode ?? "",
+				channelId: pending.channelId
+			});
+		});
+		cleanups.push(() => {
+			if (listenerHandle) listenerHandle.remove();
+		});
+	}
+	return () => {
+		for (const fn of cleanups) fn();
 	};
 }
 // node_modules/react/cjs/react-jsx-runtime.production.js
@@ -13631,9 +14529,58 @@ var PollModal = ({ open, onClose, onCreatePoll }) => {
 		})
 	});
 };
+// src/hooks/usePWAInstall.ts
+function usePWAInstall() {
+	const [deferredPrompt, setDeferredPrompt] = (0, import_react.useState)(null);
+	const [isInstalled, setIsInstalled] = (0, import_react.useState)(false);
+	const [isIOS, setIsIOS] = (0, import_react.useState)(false);
+	(0, import_react.useEffect)(() => {
+		if (Capacitor.isNativePlatform()) {
+			setIsInstalled(true);
+			return;
+		}
+		const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+		setIsInstalled(isStandalone);
+		const userAgent = window.navigator.userAgent.toLowerCase();
+		setIsIOS(/iphone|ipad|ipod/.test(userAgent));
+		const handleBeforeInstallPrompt = (e) => {
+			e.preventDefault();
+			setDeferredPrompt(e);
+		};
+		const handleAppInstalled = () => {
+			setIsInstalled(true);
+			setDeferredPrompt(null);
+		};
+		window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+		window.addEventListener("appinstalled", handleAppInstalled);
+		return () => {
+			window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+			window.removeEventListener("appinstalled", handleAppInstalled);
+		};
+	}, []);
+	const install = async () => {
+		if (!deferredPrompt) return false;
+		await deferredPrompt.prompt();
+		const { outcome } = await deferredPrompt.userChoice;
+		if (outcome === "accepted") {
+			setIsInstalled(true);
+			setDeferredPrompt(null);
+			return true;
+		}
+		return false;
+	};
+	return {
+		isInstallable: !isInstalled && !!deferredPrompt,
+		isInstalled,
+		isIOS: !isInstalled && isIOS,
+		install
+	};
+}
 // src/components/Sidebar.tsx
 var Sidebar = ({ room, currentMemberId, activeChannelId, unreadByChannel, typingByChannel, darkMode, mobileOpen, onCloseMobile, onSelectChannel, onOpenCreateChannel, onOpenDm, onToggleDarkMode, onLeaveRoom }) => {
 	const [copiedInvite, setCopiedInvite] = (0, import_react.useState)(false);
+	const [showIosInstallGuide, setShowIosInstallGuide] = (0, import_react.useState)(false);
+	const { isInstallable, isIOS, install } = usePWAInstall();
 	const publicChannels = room.channels.filter((c) => c.type === "channel");
 	const dmChannels = room.channels.filter((c) => c.type === "dm");
 	const typingEverywhere = /* @__PURE__ */ new Set();
@@ -13878,37 +14825,86 @@ var Sidebar = ({ room, currentMemberId, activeChannelId, unreadByChannel, typing
 				]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "p-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+				className: "p-3 border-t border-slate-200 dark:border-slate-800 space-y-2",
+				children: [(isInstallable || isIOS) && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 					type: "button",
-					onClick: onToggleDarkMode,
-					"aria-label": darkMode ? "Açık temaya geç" : "Koyu temaya geç",
-					className: "px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 flex items-center gap-1.5 transition-colors cursor-pointer",
-					children: [darkMode ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sun, { className: "w-3.5 h-3.5" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Moon, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: darkMode ? "Açık Tema" : "Koyu Tema" })]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-					type: "button",
-					onClick: onLeaveRoom,
-					"aria-label": "Odadan ayrıl",
-					className: "px-2.5 py-2 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center gap-1.5 transition-colors cursor-pointer",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LogOut, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Ayrıl" })]
+					onClick: () => {
+						if (isInstallable) install();
+						else setShowIosInstallGuide(true);
+					},
+					className: "w-full px-2.5 py-2 rounded-lg border border-indigo-200 dark:border-indigo-900 bg-indigo-50/70 dark:bg-indigo-950/40 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 flex items-center justify-center gap-1.5 transition-colors cursor-pointer",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: isIOS ? "Ana Ekrana Ekle" : "Uygulamayı Yükle" })]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center justify-between gap-2",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: onToggleDarkMode,
+						"aria-label": darkMode ? "Açık temaya geç" : "Koyu temaya geç",
+						className: "px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 flex items-center gap-1.5 transition-colors cursor-pointer",
+						children: [darkMode ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sun, { className: "w-3.5 h-3.5" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Moon, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: darkMode ? "Açık Tema" : "Koyu Tema" })]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: onLeaveRoom,
+						"aria-label": "Odadan ayrıl",
+						className: "px-2.5 py-2 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center gap-1.5 transition-colors cursor-pointer",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LogOut, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Ayrıl" })]
+					})]
 				})]
 			})
 		]
 	});
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("aside", {
-		className: "hidden lg:block h-full shrink-0",
-		children: sidebarContent
-	}), mobileOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "fixed inset-0 z-40 lg:hidden flex",
-		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-			className: "fixed inset-0 bg-slate-950/40",
-			onClick: onCloseMobile,
-			"aria-hidden": "true"
-		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("aside", {
-			className: "relative z-50 h-full",
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("aside", {
+			className: "hidden lg:block h-full shrink-0",
 			children: sidebarContent
-		})]
-	})] });
+		}),
+		mobileOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "fixed inset-0 z-40 lg:hidden flex",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "fixed inset-0 bg-slate-950/40",
+				onClick: onCloseMobile,
+				"aria-hidden": "true"
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("aside", {
+				className: "relative z-50 h-full",
+				children: sidebarContent
+			})]
+		}),
+		showIosInstallGuide && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			role: "dialog",
+			"aria-modal": "true",
+			"aria-label": "Ana ekrana ekleme talimatı",
+			onClick: () => setShowIosInstallGuide(false),
+			className: "fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4",
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				onClick: (e) => e.stopPropagation(),
+				className: "w-full max-w-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-3",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+						className: "text-base font-semibold text-slate-900 dark:text-slate-100",
+						children: "iPhone / iPad Ana Ekrana Ekle"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+						className: "text-sm text-slate-600 dark:text-slate-300 leading-relaxed",
+						children: [
+							"1. Safari alt çubuğundaki ",
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Paylaş" }),
+							" simgesine dokunun.",
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+							"2. Açılan menüden ",
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Ana Ekrana Ekle" }),
+							" seçeneğini seçin."
+						]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						onClick: () => setShowIosInstallGuide(false),
+						className: "w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium cursor-pointer",
+						children: "Tamam"
+					})
+				]
+			})
+		})
+	] });
 };
 // src/components/ChatWorkspace.tsx
 var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketError, lastOpenedChannelId, darkMode, onToggleDarkMode, onClearSocketError, onSendMessage, onLoadAttachmentUrl, onEditMessage, onDeleteMessage, onReactMessage, onPinMessage, onVotePoll, onSetTyping, onCreateChannel, onOpenDm, onLeaveRoom }) => {
@@ -13930,7 +14926,17 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 	const [preparingFile, setPreparingFile] = (0, import_react.useState)(false);
 	const [uploadingPct, setUploadingPct] = (0, import_react.useState)(null);
 	const [dragOver, setDragOver] = (0, import_react.useState)(false);
+	const [notifState, setNotifState] = (0, import_react.useState)({
+		supported: false,
+		nativeAndroid: false,
+		permission: "default",
+		enabled: false,
+		batteryOptimizationIgnored: true
+	});
+	const [batteryNoticeDismissed, setBatteryNoticeDismissed] = (0, import_react.useState)(false);
 	const prevMessageCountRef = (0, import_react.useRef)(room.messages.length);
+	const mountIsoRef = (0, import_react.useRef)((/* @__PURE__ */ new Date()).toISOString());
+	const notifiedIdsRef = (0, import_react.useRef)(/* @__PURE__ */ new Set());
 	const messagesEndRef = (0, import_react.useRef)(null);
 	const typingTimeoutRef = (0, import_react.useRef)(null);
 	const fileInputRef = (0, import_react.useRef)(null);
@@ -13966,6 +14972,53 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 		setReplyingTo(null);
 	}, [activeChannelId]);
 	(0, import_react.useEffect)(() => {
+		let cancelled = false;
+		getAppNotificationState().then((state) => {
+			if (cancelled) return;
+			setNotifState(state);
+			if (state.enabled) {
+				const latestIso = room.messages[room.messages.length - 1]?.createdAt || readLastSeenIso() || mountIsoRef.current;
+				syncAppNotificationSession({
+					roomCode: room.code,
+					roomName: room.name,
+					memberId: session.memberId,
+					memberName: session.memberName,
+					lastSeenIso: latestIso,
+					enabled: true
+				});
+			}
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, [
+		room.code,
+		room.name,
+		session.memberId,
+		session.memberName
+	]);
+	(0, import_react.useEffect)(() => {
+		const syncVisibility = () => {
+			const latestIso = room.messages[room.messages.length - 1]?.createdAt || "";
+			const isForeground = document.visibilityState === "visible" && (typeof document.hasFocus !== "function" || document.hasFocus());
+			if (isForeground && latestIso) writeLastSeenIso(latestIso);
+			syncAppForegroundState({
+				foreground: isForeground,
+				activeChannelId,
+				lastSeenIso: isForeground ? latestIso : void 0
+			});
+		};
+		syncVisibility();
+		document.addEventListener("visibilitychange", syncVisibility);
+		window.addEventListener("focus", syncVisibility);
+		window.addEventListener("blur", syncVisibility);
+		return () => {
+			document.removeEventListener("visibilitychange", syncVisibility);
+			window.removeEventListener("focus", syncVisibility);
+			window.removeEventListener("blur", syncVisibility);
+		};
+	}, [activeChannelId, room.messages]);
+	(0, import_react.useEffect)(() => {
 		if (room.messages.length > prevMessageCountRef.current) {
 			const added = room.messages.slice(prevMessageCountRef.current);
 			setUnreadByChannel((prev) => {
@@ -13973,12 +15026,35 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 				for (const msg of added) if (msg.channelId !== activeChannelId && msg.senderId !== session.memberId) next[msg.channelId] = (next[msg.channelId] ?? 0) + 1;
 				return next;
 			});
+			const appInForeground = document.visibilityState === "visible" && (typeof document.hasFocus !== "function" || document.hasFocus());
+			for (const msg of added) {
+				if (notifiedIdsRef.current.has(msg.id)) continue;
+				if (shouldNotifyForMessage({
+					message: msg,
+					selfMemberId: session.memberId,
+					lastSeenIso: mountIsoRef.current,
+					appInForeground,
+					activeChannelId
+				}) && notifState.enabled && !notifState.nativeAndroid) {
+					notifiedIdsRef.current.add(msg.id);
+					const chName = room.channels.find((c) => c.id === msg.channelId)?.name;
+					showWebIncomingNotification({
+						message: msg,
+						roomCode: room.code,
+						channelName: chName
+					});
+				}
+			}
 		}
 		prevMessageCountRef.current = room.messages.length;
 	}, [
 		room.messages,
+		room.channels,
+		room.code,
 		activeChannelId,
-		session.memberId
+		session.memberId,
+		notifState.enabled,
+		notifState.nativeAndroid
 	]);
 	const activeChannel = (0, import_react.useMemo)(() => room.channels.find((c) => c.id === activeChannelId), [room.channels, activeChannelId]);
 	const visibleMessages = (0, import_react.useMemo)(() => filterMessages(room.messages, activeChannelId, searchQuery), [
@@ -14015,6 +15091,30 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 			return other ? other.name : activeChannel.name;
 		}
 		return activeChannel.name;
+	}
+	async function handleToggleNotifications() {
+		if (!notifState.supported) {
+			showVoiceNotice("Bu cihaz veya tarayıcı masaüstü bildirimlerini desteklemiyor.");
+			return;
+		}
+		if (notifState.enabled) {
+			const next = await disableAppNotifications();
+			setNotifState(next);
+			showVoiceNotice("Bildirimler kapatıldı.");
+			return;
+		}
+		const latestIso = room.messages[room.messages.length - 1]?.createdAt || (/* @__PURE__ */ new Date()).toISOString();
+		const next = await enableAppNotifications({
+			roomCode: room.code,
+			roomName: room.name,
+			memberId: session.memberId,
+			memberName: session.memberName,
+			lastSeenIso: latestIso
+		});
+		setNotifState(next);
+		if (next.enabled) showVoiceNotice(next.nativeAndroid ? "Bildirimler açıldı — uygulama kapalıyken de mesaj bildirimi alacaksınız." : "Bildirimler açıldı.");
+		else if (next.permission === "denied") showVoiceNotice("Bildirim izni engellenmiş. Tarayıcı veya cihaz ayarlarından izin verin.");
+		else showVoiceNotice("Bildirim izni verilmedi.");
 	}
 	function handleComposerChange(val) {
 		setComposerText(val);
@@ -14358,6 +15458,19 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 										})
 									]
 								}),
+								notifState.supported && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									"data-testid": "notifications-toggle-btn",
+									onClick: () => void handleToggleNotifications(),
+									"aria-pressed": notifState.enabled,
+									"aria-label": notifState.enabled ? "Bildirimler açık, kapatmak için tıklayın" : "Mesaj bildirimlerini aç",
+									title: notifState.enabled ? "Bildirimler açık" : notifState.permission === "denied" ? "Bildirim izni engelli" : "Kapalıyken de bildirim almak için açın",
+									className: `p-2 sm:px-3 sm:py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${notifState.enabled ? "border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300" : notifState.permission === "denied" ? "border-rose-200 dark:border-rose-900 bg-rose-50/70 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400" : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"}`,
+									children: [notifState.enabled ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BellRing, { className: "w-3.5 h-3.5" }) : notifState.permission === "denied" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BellOff, { className: "w-3.5 h-3.5" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Bell, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "hidden md:inline",
+										children: notifState.enabled ? "Bildirimler Açık" : "Bildirim Aç"
+									})]
+								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 									type: "button",
 									onClick: () => setShowPinned((v) => !v),
@@ -14381,6 +15494,30 @@ var ChatWorkspace = ({ room, session, typingByChannel, connectionState, socketEr
 									]
 								})
 							]
+						})]
+					}),
+					notifState.nativeAndroid && notifState.enabled && !notifState.batteryOptimizationIgnored && !batteryNoticeDismissed && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "px-4 sm:px-6 py-2 bg-indigo-50/80 dark:bg-indigo-950/40 border-b border-indigo-200 dark:border-indigo-900 flex items-center justify-between gap-3 text-xs text-indigo-800 dark:text-indigo-200",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Uygulama tamamen kapalıyken bildirimlerin gecikmemesi için pil kısıtlamasını kapatın." }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-2 shrink-0",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: async () => {
+									const ignored = await requestAndroidBatteryExemption();
+									setNotifState((prev) => ({
+										...prev,
+										batteryOptimizationIgnored: ignored
+									}));
+								},
+								className: "px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-medium cursor-pointer",
+								children: "İzin Ver"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => setBatteryNoticeDismissed(true),
+								"aria-label": "Pil bildirimini kapat",
+								className: "p-1 rounded hover:bg-indigo-100 dark:hover:bg-indigo-900 cursor-pointer",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-3.5 h-3.5" })
+							})]
 						})]
 					}),
 					mobileSearchOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -52082,18 +53219,6 @@ _setExternalJSProvider({
 	recaptchaEnterpriseScript: "https://www.google.com/recaptcha/enterprise.js?render="
 });
 registerAuth("Browser");
-var firebase_applet_config_default = {
-	projectId: "global-fort-cbpf3",
-	appId: "1:74773110901:web:5b2acf51aae8efa3a0183c",
-	apiKey: "AIzaSyDUw62PSMq11tL35BWgU3esARv-dfYRQj4",
-	authDomain: "global-fort-cbpf3.firebaseapp.com",
-	firestoreDatabaseId: "ai-studio-altl-93e26146-c925-4034-ae61-424cdd0fae33",
-	storageBucket: "global-fort-cbpf3.firebasestorage.app",
-	messagingSenderId: "74773110901",
-	measurementId: "",
-	oAuthClientId: "74773110901-88mdob3h892g555d9dsa3mkdtts7to9e.apps.googleusercontent.com",
-	recaptchaSiteKey: ""
-};
 // src/firebase.ts
 var app = initializeApp(firebase_applet_config_default);
 var db = getFirestore(app, firebase_applet_config_default.firestoreDatabaseId);
@@ -53481,7 +54606,15 @@ function App() {
 	const isLeavingRef = (0, import_react.useRef)(false);
 	const params = new URLSearchParams(window.location.search);
 	const queryRoom = normalizeRoomCode(params.get("room") ?? "");
+	const queryChannel = params.get("channel")?.trim() ?? "";
 	const autostart = params.get("autostart") === "1";
+	const [requestedChannelId, setRequestedChannelId] = (0, import_react.useState)(queryChannel || null);
+	(0, import_react.useEffect)(() => {
+		registerWebServiceWorker();
+		return subscribeNotificationNavigation((target) => {
+			if (target.channelId) setRequestedChannelId(target.channelId);
+		});
+	}, []);
 	(0, import_react.useEffect)(() => {
 		document.documentElement.classList.toggle("dark", darkMode);
 		try {
@@ -53541,6 +54674,13 @@ function App() {
 		try {
 			await leaveRoom(current.roomCode, current.memberId);
 		} catch {}
+		await syncAppNotificationSession({
+			roomCode: "",
+			roomName: "",
+			memberId: "",
+			memberName: "",
+			enabled: false
+		});
 		setSession(null);
 		setSavedSession(null);
 		setEntryError(null);
@@ -53576,7 +54716,7 @@ function App() {
 		typingByChannel,
 		connectionState,
 		socketError,
-		lastOpenedChannelId,
+		lastOpenedChannelId: requestedChannelId || lastOpenedChannelId,
 		darkMode,
 		onToggleDarkMode: () => setDarkMode((d) => !d),
 		onClearSocketError: clearSocketError,

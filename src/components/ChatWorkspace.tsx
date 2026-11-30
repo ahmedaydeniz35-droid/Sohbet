@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
+  Bell,
+  BellOff,
+  BellRing,
   File as FileIcon,
   FileAudio,
   FileText,
@@ -23,6 +26,7 @@ import {
   formatFileSize,
   getAttachmentCategoryLabel,
   normalizeAudioDataUrl,
+  shouldNotifyForMessage,
 } from '../shared/chatLogic';
 import {
   AudioData,
@@ -36,6 +40,18 @@ import {
 import { ConnectionState } from '../hooks/useChatSocket';
 import { formatDayLabel } from '../utils/avatar';
 import { prepareAttachmentFromFile } from '../utils/fileHelpers';
+import {
+  AppNotificationState,
+  disableAppNotifications,
+  enableAppNotifications,
+  getAppNotificationState,
+  readLastSeenIso,
+  requestAndroidBatteryExemption,
+  showWebIncomingNotification,
+  syncAppForegroundState,
+  syncAppNotificationSession,
+  writeLastSeenIso,
+} from '../utils/notifications';
 import { CreateChannelModal } from './CreateChannelModal';
 import { MessageItem } from './MessageItem';
 import { PollModal } from './PollModal';
@@ -117,8 +133,18 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
   const [preparingFile, setPreparingFile] = useState(false);
   const [uploadingPct, setUploadingPct] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [notifState, setNotifState] = useState<AppNotificationState>({
+    supported: false,
+    nativeAndroid: false,
+    permission: 'default',
+    enabled: false,
+    batteryOptimizationIgnored: true,
+  });
+  const [batteryNoticeDismissed, setBatteryNoticeDismissed] = useState(false);
 
   const prevMessageCountRef = useRef<number>(room.messages.length);
+  const mountIsoRef = useRef<string>(new Date().toISOString());
+  const notifiedIdsRef = useRef<Set<string>>(new Set());
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const typingTimeoutRef = useRef<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -165,7 +191,60 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
     setReplyingTo(null);
   }, [activeChannelId]);
 
-  // Track unread counts for background channels
+  // Initialize and sync notification state (Web SW + Android Foreground Service)
+  useEffect(() => {
+    let cancelled = false;
+    void getAppNotificationState().then((state) => {
+      if (cancelled) return;
+      setNotifState(state);
+      if (state.enabled) {
+        const latestIso =
+          room.messages[room.messages.length - 1]?.createdAt ||
+          readLastSeenIso() ||
+          mountIsoRef.current;
+        void syncAppNotificationSession({
+          roomCode: room.code,
+          roomName: room.name,
+          memberId: session.memberId,
+          memberName: session.memberName,
+          lastSeenIso: latestIso,
+          enabled: true,
+        });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [room.code, room.name, session.memberId, session.memberName]);
+
+  // Keep native Android service aware of foreground visibility & active channel
+  useEffect(() => {
+    const syncVisibility = () => {
+      const latestIso = room.messages[room.messages.length - 1]?.createdAt || '';
+      const isForeground =
+        document.visibilityState === 'visible' && (typeof document.hasFocus !== 'function' || document.hasFocus());
+      if (isForeground && latestIso) {
+        writeLastSeenIso(latestIso);
+      }
+      void syncAppForegroundState({
+        foreground: isForeground,
+        activeChannelId,
+        lastSeenIso: isForeground ? latestIso : undefined,
+      });
+    };
+
+    syncVisibility();
+    document.addEventListener('visibilitychange', syncVisibility);
+    window.addEventListener('focus', syncVisibility);
+    window.addEventListener('blur', syncVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', syncVisibility);
+      window.removeEventListener('focus', syncVisibility);
+      window.removeEventListener('blur', syncVisibility);
+    };
+  }, [activeChannelId, room.messages]);
+
+  // Track unread counts for background channels & fire Web/PWA notifications
   useEffect(() => {
     if (room.messages.length > prevMessageCountRef.current) {
       const added = room.messages.slice(prevMessageCountRef.current);
@@ -178,9 +257,41 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         }
         return next;
       });
+
+      const appInForeground =
+        document.visibilityState === 'visible' &&
+        (typeof document.hasFocus !== 'function' || document.hasFocus());
+
+      for (const msg of added) {
+        if (notifiedIdsRef.current.has(msg.id)) continue;
+        const shouldNotify = shouldNotifyForMessage({
+          message: msg,
+          selfMemberId: session.memberId,
+          lastSeenIso: mountIsoRef.current,
+          appInForeground,
+          activeChannelId,
+        });
+        if (shouldNotify && notifState.enabled && !notifState.nativeAndroid) {
+          notifiedIdsRef.current.add(msg.id);
+          const chName = room.channels.find((c) => c.id === msg.channelId)?.name;
+          void showWebIncomingNotification({
+            message: msg,
+            roomCode: room.code,
+            channelName: chName,
+          });
+        }
+      }
     }
     prevMessageCountRef.current = room.messages.length;
-  }, [room.messages, activeChannelId, session.memberId]);
+  }, [
+    room.messages,
+    room.channels,
+    room.code,
+    activeChannelId,
+    session.memberId,
+    notifState.enabled,
+    notifState.nativeAndroid,
+  ]);
 
   const activeChannel: Channel | undefined = useMemo(
     () => room.channels.find((c) => c.id === activeChannelId),
@@ -231,6 +342,42 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       return other ? other.name : activeChannel.name;
     }
     return activeChannel.name;
+  }
+
+  async function handleToggleNotifications() {
+    if (!notifState.supported) {
+      showVoiceNotice('Bu cihaz veya tarayıcı masaüstü bildirimlerini desteklemiyor.');
+      return;
+    }
+
+    if (notifState.enabled) {
+      const next = await disableAppNotifications();
+      setNotifState(next);
+      showVoiceNotice('Bildirimler kapatıldı.');
+      return;
+    }
+
+    const latestIso =
+      room.messages[room.messages.length - 1]?.createdAt || new Date().toISOString();
+    const next = await enableAppNotifications({
+      roomCode: room.code,
+      roomName: room.name,
+      memberId: session.memberId,
+      memberName: session.memberName,
+      lastSeenIso: latestIso,
+    });
+    setNotifState(next);
+    if (next.enabled) {
+      showVoiceNotice(
+        next.nativeAndroid
+          ? 'Bildirimler açıldı — uygulama kapalıyken de mesaj bildirimi alacaksınız.'
+          : 'Bildirimler açıldı.',
+      );
+    } else if (next.permission === 'denied') {
+      showVoiceNotice('Bildirim izni engellenmiş. Tarayıcı veya cihaz ayarlarından izin verin.');
+    } else {
+      showVoiceNotice('Bildirim izni verilmedi.');
+    }
   }
 
   function handleComposerChange(val: string) {
@@ -663,6 +810,45 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               )}
             </div>
 
+            {notifState.supported && (
+              <button
+                type="button"
+                data-testid="notifications-toggle-btn"
+                onClick={() => void handleToggleNotifications()}
+                aria-pressed={notifState.enabled}
+                aria-label={
+                  notifState.enabled
+                    ? 'Bildirimler açık, kapatmak için tıklayın'
+                    : 'Mesaj bildirimlerini aç'
+                }
+                title={
+                  notifState.enabled
+                    ? 'Bildirimler açık'
+                    : notifState.permission === 'denied'
+                      ? 'Bildirim izni engelli'
+                      : 'Kapalıyken de bildirim almak için açın'
+                }
+                className={`p-2 sm:px-3 sm:py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                  notifState.enabled
+                    ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                    : notifState.permission === 'denied'
+                      ? 'border-rose-200 dark:border-rose-900 bg-rose-50/70 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400'
+                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                }`}
+              >
+                {notifState.enabled ? (
+                  <BellRing className="w-3.5 h-3.5" />
+                ) : notifState.permission === 'denied' ? (
+                  <BellOff className="w-3.5 h-3.5" />
+                ) : (
+                  <Bell className="w-3.5 h-3.5" />
+                )}
+                <span className="hidden md:inline">
+                  {notifState.enabled ? 'Bildirimler Açık' : 'Bildirim Aç'}
+                </span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setShowPinned((v) => !v)}
@@ -680,6 +866,37 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             </button>
           </div>
         </header>
+
+        {notifState.nativeAndroid &&
+          notifState.enabled &&
+          !notifState.batteryOptimizationIgnored &&
+          !batteryNoticeDismissed && (
+            <div className="px-4 sm:px-6 py-2 bg-indigo-50/80 dark:bg-indigo-950/40 border-b border-indigo-200 dark:border-indigo-900 flex items-center justify-between gap-3 text-xs text-indigo-800 dark:text-indigo-200">
+              <span>
+                Uygulama tamamen kapalıyken bildirimlerin gecikmemesi için pil kısıtlamasını kapatın.
+              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const ignored = await requestAndroidBatteryExemption();
+                    setNotifState((prev) => ({ ...prev, batteryOptimizationIgnored: ignored }));
+                  }}
+                  className="px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-medium cursor-pointer"
+                >
+                  İzin Ver
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBatteryNoticeDismissed(true)}
+                  aria-label="Pil bildirimini kapat"
+                  className="p-1 rounded hover:bg-indigo-100 dark:hover:bg-indigo-900 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
 
         {/* Mobile Search Bar */}
         {mobileSearchOpen && (

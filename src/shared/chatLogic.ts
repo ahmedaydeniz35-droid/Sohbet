@@ -389,3 +389,69 @@ export function getInitials(name: string): string {
   if (parts.length === 1) return parts[0].slice(0, 2).toLocaleUpperCase('tr-TR');
   return (parts[0][0] + parts[parts.length - 1][0]).toLocaleUpperCase('tr-TR');
 }
+
+export function isMemberDmChannel(channelId: string, memberId: string): boolean {
+  if (!channelId.startsWith('dm_')) return false;
+  return channelId.startsWith(`dm_${memberId}__`) || channelId.endsWith(`__${memberId}`);
+}
+
+export function formatMessageNotificationPreview(
+  message: Message,
+  channelName?: string,
+): { title: string; body: string } {
+  const channelLabel = message.channelId.startsWith('dm_')
+    ? 'Özel Mesaj'
+    : `#${channelName || message.channelId}`;
+  const title = `${message.senderName} · ${channelLabel}`;
+  const trimmed = message.content.trim();
+
+  if (message.audio) {
+    return {
+      title,
+      body: `Sesli mesaj (${formatDurationSec(message.audio.durationSec)})`,
+    };
+  }
+  if (message.attachment) {
+    const label = getAttachmentCategoryLabel(message.attachment.category);
+    const prefix = message.attachment.name ? `${label}: ${message.attachment.name}` : label;
+    return {
+      title,
+      body: trimmed ? `${prefix} — ${trimmed}` : prefix,
+    };
+  }
+  if (message.poll) {
+    return {
+      title,
+      body: `Anket: ${message.poll.question}`,
+    };
+  }
+  return {
+    title,
+    body: trimmed || 'Yeni mesaj',
+  };
+}
+
+export function shouldNotifyForMessage(params: {
+  message: Message;
+  selfMemberId: string;
+  lastSeenIso: string;
+  appInForeground: boolean;
+  activeChannelId: string;
+}): boolean {
+  const { message, selfMemberId, lastSeenIso, appInForeground, activeChannelId } = params;
+  if (message.deleted) return false;
+  if (message.senderId === selfMemberId) return false;
+  if (message.channelId.startsWith('dm_') && !isMemberDmChannel(message.channelId, selfMemberId)) {
+    return false;
+  }
+  if (appInForeground && message.channelId === activeChannelId) {
+    return false;
+  }
+  const createdMs = Date.parse(message.createdAt);
+  const lastSeenMs = Date.parse(lastSeenIso);
+  if (!Number.isNaN(createdMs) && !Number.isNaN(lastSeenMs) && createdMs <= lastSeenMs) {
+    return false;
+  }
+  return true;
+}
+

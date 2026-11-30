@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Check,
   Copy,
+  Download,
   Hash,
   LogOut,
   MessageSquare,
@@ -11,6 +12,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { usePWAInstall } from '../hooks/usePWAInstall';
 import { getInitials } from '../shared/chatLogic';
 import {
   Channel,
@@ -52,6 +54,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onLeaveRoom,
 }) => {
   const [copiedInvite, setCopiedInvite] = useState(false);
+  const [showIosInstallGuide, setShowIosInstallGuide] = useState(false);
+  const { isInstallable, isIOS, install } = usePWAInstall();
 
   const publicChannels = room.channels.filter((c) => c.type === 'channel');
   const dmChannels = room.channels.filter((c) => c.type === 'dm');
@@ -366,26 +370,45 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Footer Actions */}
-      <div className="p-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={onToggleDarkMode}
-          aria-label={darkMode ? 'Açık temaya geç' : 'Koyu temaya geç'}
-          className="px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 flex items-center gap-1.5 transition-colors cursor-pointer"
-        >
-          {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-          <span>{darkMode ? 'Açık Tema' : 'Koyu Tema'}</span>
-        </button>
+      <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+        {(isInstallable || isIOS) && (
+          <button
+            type="button"
+            onClick={() => {
+              if (isInstallable) {
+                void install();
+              } else {
+                setShowIosInstallGuide(true);
+              }
+            }}
+            className="w-full px-2.5 py-2 rounded-lg border border-indigo-200 dark:border-indigo-900 bg-indigo-50/70 dark:bg-indigo-950/40 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>{isIOS ? 'Ana Ekrana Ekle' : 'Uygulamayı Yükle'}</span>
+          </button>
+        )}
 
-        <button
-          type="button"
-          onClick={onLeaveRoom}
-          aria-label="Odadan ayrıl"
-          className="px-2.5 py-2 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center gap-1.5 transition-colors cursor-pointer"
-        >
-          <LogOut className="w-3.5 h-3.5" />
-          <span>Ayrıl</span>
-        </button>
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={onToggleDarkMode}
+            aria-label={darkMode ? 'Açık temaya geç' : 'Koyu temaya geç'}
+            className="px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            <span>{darkMode ? 'Açık Tema' : 'Koyu Tema'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onLeaveRoom}
+            aria-label="Odadan ayrıl"
+            className="px-2.5 py-2 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Ayrıl</span>
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -404,6 +427,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
             aria-hidden="true"
           />
           <aside className="relative z-50 h-full">{sidebarContent}</aside>
+        </div>
+      )}
+
+      {showIosInstallGuide && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Ana ekrana ekleme talimatı"
+          onClick={() => setShowIosInstallGuide(false)}
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-3"
+          >
+            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              iPhone / iPad Ana Ekrana Ekle
+            </h3>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              1. Safari alt çubuğundaki <strong>Paylaş</strong> simgesine dokunun.
+              <br />
+              2. Açılan menüden <strong>Ana Ekrana Ekle</strong> seçeneğini seçin.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowIosInstallGuide(false)}
+              className="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium cursor-pointer"
+            >
+              Tamam
+            </button>
+          </div>
         </div>
       )}
     </>

@@ -6,13 +6,16 @@ import {
   filterMessages,
   formatDurationSec,
   formatFileSize,
+  formatMessageNotificationPreview,
   getDmChannelId,
   getVisibleChannelsForMember,
+  isMemberDmChannel,
   joinOrReconnectMember,
   normalizeAudioDataUrl,
   normalizeInlineDataUrl,
   normalizeRoomCode,
   sanitizeChannelSlug,
+  shouldNotifyForMessage,
   toggleReaction,
   upsertMessage,
   validateDisplayName,
@@ -252,4 +255,70 @@ test('classifyAttachmentFile, formatFileSize, and attachment search work for apk
   assert.equal(filterMessages(msgs, 'genel', 'release').length, 1);
   assert.equal(filterMessages(msgs, 'genel', 'pdf').length, 0);
 });
+
+test('notification preview formatting and DM/timestamp filtering work accurately', () => {
+  assert.equal(isMemberDmChannel('dm_m_1__m_2', 'm_1'), true);
+  assert.equal(isMemberDmChannel('dm_m_1__m_2', 'm_2'), true);
+  assert.equal(isMemberDmChannel('dm_m_1__m_2', 'm_3'), false);
+  assert.equal(isMemberDmChannel('genel', 'm_1'), false);
+
+  const apkMsg: Message = {
+    id: 'n1',
+    channelId: 'genel',
+    senderId: 'm_2',
+    senderName: 'Mert',
+    senderColor: 'emerald',
+    content: 'Yeni sürüm',
+    createdAt: '2026-11-28T12:05:00.000Z',
+    reactions: {},
+    attachment: {
+      name: 'altili.apk',
+      mimeType: 'application/vnd.android.package-archive',
+      category: 'apk',
+      sizeBytes: 1024000,
+      chunkCount: 3,
+      fileId: 'file_1',
+    },
+  };
+
+  assert.deepEqual(formatMessageNotificationPreview(apkMsg, 'genel'), {
+    title: 'Mert · #genel',
+    body: 'Android APK: altili.apk — Yeni sürüm',
+  });
+
+  // Notify when backgrounded, even on active channel
+  assert.equal(
+    shouldNotifyForMessage({
+      message: apkMsg,
+      selfMemberId: 'm_1',
+      lastSeenIso: '2026-11-28T12:04:00.000Z',
+      appInForeground: false,
+      activeChannelId: 'genel',
+    }),
+    true,
+  );
+
+  // Do not notify for own messages or when foreground on same channel
+  assert.equal(
+    shouldNotifyForMessage({
+      message: apkMsg,
+      selfMemberId: 'm_2',
+      lastSeenIso: '2026-11-28T12:04:00.000Z',
+      appInForeground: false,
+      activeChannelId: 'genel',
+    }),
+    false,
+  );
+  assert.equal(
+    shouldNotifyForMessage({
+      message: apkMsg,
+      selfMemberId: 'm_1',
+      lastSeenIso: '2026-11-28T12:04:00.000Z',
+      appInForeground: true,
+      activeChannelId: 'genel',
+    }),
+    false,
+  );
+});
+
 
